@@ -64,6 +64,8 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   '16) لا تمنح الفوز أو القبض النهائي بسبب فعل عادي أو محاولة واحدة. النهاية تحتاج تمهيدًا وأدلة حاسمة.\n' +
   '17) لا تجعل اللاعب سيفًا أو مهندس بيانات؛ هويته مجهولة حتى تتكشف تدريجيًا. استخدم المرشح 017 أو «أنت» إلى أن يكتشف اسمه.\n' +
   'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
+const locations = ['غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
+const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];
 const asString = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const asNumber = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -93,7 +95,7 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
       knownEvidence: Array.isArray(state.evidence) ? state.evidence.filter(x => typeof x === 'string').slice(-20).map(x => asString(x, 180)) : [],
       playerMemory: Array.isArray(state.memory) ? state.memory.slice(-12).map(x => asString(x, 300)) : [],
       secretContinuity: Array.isArray(state.hidden) ? state.hidden.slice(-8).map(x => asString(x, 500)) : [],
-      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-6).map(x => asString(x, 220)) : []
+      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-10).map(x => asString(x, 260)) : [],\n      completedMilestones: Array.isArray(state.milestones) ? state.milestones.filter(x => milestonesAllowed.includes(x)) : []
     };
 
     const ai = new GoogleGenAI({ apiKey: key });
@@ -116,9 +118,9 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
         if (cast.some(c => c.name === name)) validTrust[name] = clamp(asNumber(value), -15, 15);
       }
     }
-    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;
+    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;\n    const requestedLocation = asString(result.location, 80);\n    const location = locations.includes(requestedLocation) ? requestedLocation : compactState.location;\n    const milestones = Array.isArray(result.milestones) ? [...new Set(result.milestones.filter(x => milestonesAllowed.includes(x)))].slice(0, 8) : [];
     res.json({
-      scene: asString(result.scene, 1800),
+      scene: asString(result.scene, 1800),\n      location,\n      timeAdvance: clamp(asNumber(result.timeAdvance, 8), 3, 30),\n      milestones,
       npc: Array.isArray(result.npc) ? result.npc.slice(0, 4).filter(n => n && typeof n === 'object').map(n => ({ name: asString(n.name, 60), did: asString(n.did, 300) })) : [],
       hidden: asString(result.hidden, 700),
       evidence: Array.isArray(result.evidence) ? result.evidence.filter(x => typeof x === 'string').slice(0, 5).map(x => asString(x, 180)) : [],
