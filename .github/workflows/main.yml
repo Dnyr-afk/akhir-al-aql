@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'chore/**']
+    branches: [main, 'chore/**', 'feature/**']
   pull_request:
     branches: [main]
 
@@ -38,6 +38,8 @@ jobs:
           test -f public/manifest.webmanifest
           test -f capacitor.config.json
           node --check server.js
+          sed -n '/^<script>$/,/^<\/script>$/p' public/index.html | sed '1d;$d' > /tmp/game-inline.js
+          node --check /tmp/game-inline.js
           npm test
 
       - name: Initialize Android project
