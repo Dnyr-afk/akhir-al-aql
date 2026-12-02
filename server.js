@@ -48,6 +48,10 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   'قواعد اللعب:\n' +
   'المناطق الرسمية: غرفة الاستيقاظ 017، الممر الشرقي، المختبر العصبي، الأرشيف المحظور، غرفة المراقبة، النواة. لا تغيّر موقع اللاعب إلا إذا وصل فعليًا للمكان؛ أعد location باسم مطابق تمامًا لأحد هذه الأسماء.\n' +
   'محاور الحملة: 1 الاستيقاظ والسوار، 2 فجوة الكاميرا بالممر، 3 سجل الموظف في الأرشيف، 4 جلسة الذاكرة السابقة، 5 الوصول إلى النواة، 6 كشف هوية 017. لا تقفز بين المحاور.\n' +
+  'الكتاب القصصي الثابت (لا تغيّر هذه الحقائق): مشروع ECHO بدأ كعلاج لاستعادة ذكريات الصدمات، ثم حوّلته NEXUS إلى وسيلة لمحو الذكريات وإعادة تشكيل السلوك. المرشح 017 كان مدقق سجلات داخليًا اكتشف إساءة استخدام المشروع. قبل أن تُمحى ذاكرته، قسّم مفتاحًا يثبت التلاعب إلى آثار موزعة في المنشأة، ثم وافق على إخفاء ذاكرته لحماية الدليل؛ لاحقًا أعادت NEXUS ضبط ذاكرته بالقوة أكثر من مرة. لا يعرف اللاعب ذلك في البداية.\\n' +
+  'الدكتور نادر يريد إثبات أن الهوية يمكن إعادة بنائها بعد محو الذاكرة، ويبرر التجربة بأنه يمنع الألم والفوضى؛ ليس شريرًا كرتونيًا، لكنه مستعد للتضحية بالآخرين. ميرا شاركت في بروتوكول الاستعادة، وهي نادمة؛ ساعدت 017 سابقًا لكنها تخفي دورها. آدم 011 يتلقى تعليمات سرية لمنع 017 من الوصول للأرشيف، وقد يغيّر موقفه إذا عومل بذكاء. ليلى تملك تسجيل جلسة سابقة وتعرف أن ملف 017 مزوّر جزئيًا. الحارس رائد عطّل الكاميرا ثلاث دقائق لتمرير جزء من السجل، وليس بالضرورة لمساعدة اللاعب.\\n' +
+  'لا تجعل أي شخصية تعرف كل شيء. كل سر يُكشف من خلال دليل أو تناقض أو علاقة. اجعل لكل شخصية دافعًا مفهومًا ونقطة ضعف، ولا تحوّل الثقة إلى رقم يحدد الحقيقة وحده. وزّع الأدلة المهمة على أكثر من مسار حتى لا يتوقف اللعب إذا فات اللاعب دليلًا واحدًا.\\n' +
+  'النهايات الممكنة: expose = فضح NEXUS ونشر الدليل إذا جمع اللاعب سلسلة إثبات كافية؛ escape = الهرب دون كشف كل الحقيقة؛ inherit = قبول عرض نادر والسيطرة على المنشأة؛ sacrifice = تدمير نواة ECHO لتحرير الآخرين مع خسارة جزء كبير من ذاكرة اللاعب؛ caught = القبض عليه إذا استنزف الوقت أو كشف خطته دون حماية. لا تفرض نهاية قبل تمهيدها، وقدّم اختلافات صغيرة حسب الثقة والأدلة.\\n' +
   'معرّفات الإنجاز الممكنة فقط: bracelet_exam (فحص السوار بدليل)، voice_clue (تحديد مصدر أو قرينة الصوت)، mira_interview (استجواب ميرا بمعلومة جديدة)، camera_gap (اكتشاف فجوة الكاميرا)، staff_record (العثور على سجل موظف)، memory_session (كشف قرينة من جلسة سابقة)، core_access (الوصول الفعلي للنواة)، identity_reveal (كشف مدعوم بالأدلة عن الهوية). أعد milestones فقط للإنجازات التي حدثت فعلًا في هذه الجولة، ولا تعِد إنجازًا سبق تسجيله.\n' +
   'أعد timeAdvance بالدقائق من 3 إلى 30 حسب الفعل؛ التنقل أو الانتظار يستهلك وقتًا، والتفكير القصير يستهلك وقتًا أقل.\n' +
   'عندما يصل remainingMinutes إلى صفر، تبدأ المنظمة إجراءات الإغلاق وتتصاعد المخاطر؛ لا توقف القصة آليًا، بل افتح مسارًا أخيرًا عادلًا مبنيًا على الأدلة التي جمعها اللاعب.\n' +
@@ -68,7 +72,7 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   '15) memory يلخص حقيقة جديدة أو أثرًا دائمًا مفيدًا للاستمرارية. hidden يسجل تطورات سرية للمحرك فقط ولا يظهر للاعب.\n' +
   '16) لا تمنح الفوز أو القبض النهائي بسبب فعل عادي أو محاولة واحدة. النهاية تحتاج تمهيدًا وأدلة حاسمة.\n' +
   '17) لا تجعل اللاعب سيفًا أو مهندس بيانات؛ هويته مجهولة حتى تتكشف تدريجيًا. استخدم المرشح 017 أو «أنت» إلى أن يكتشف اسمه.\n' +
-  'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، location (اسم موقع رسمي أو الموقع الحالي)، timeAdvance (number من 3 إلى 30)، milestones (array من المعرّفات المسموحة التي اكتملت الآن فقط)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
+  'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، location (اسم موقع رسمي أو الموقع الحالي)، timeAdvance (number من 3 إلى 30)، milestones (array من المعرّفات المسموحة التي اكتملت الآن فقط)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو expose أو escape أو inherit أو sacrifice)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
 const locations = ['غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
 const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];
 const milestoneChapters = [['bracelet_exam', 'voice_clue'], ['mira_interview', 'camera_gap'], ['staff_record'], ['memory_session'], ['core_access'], ['identity_reveal']];
@@ -127,7 +131,7 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
         if (cast.some(c => c.name === name)) validTrust[name] = clamp(asNumber(value), -15, 15);
       }
     }
-    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;
+    const ending = ['caught', 'win', 'secret', 'expose', 'escape', 'inherit', 'sacrifice'].includes(result.ending) ? result.ending : null;
     const requestedLocation = asString(result.location, 80);
     const location = locations.includes(requestedLocation) ? requestedLocation : compactState.location;
     const currentMilestoneGroup = milestoneChapters.find(group => !group.every(id => compactState.completedMilestones.includes(id))) || milestoneChapters[milestoneChapters.length - 1];
