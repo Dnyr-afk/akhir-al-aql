@@ -12,7 +12,10 @@ if(root){
  const hemi=new THREE.HemisphereLight(0xd8e9f0,0x344039,1.55);scene.add(hemi);const daySky=new THREE.Color(0x9aaeb5),nightSky=new THREE.Color(0x101c30);
  const sun=new THREE.DirectionalLight(0xffe1b7,2.35);sun.position.set(-55,85,35);sun.castShadow=true;sun.shadow.mapSize.set(lowEnd?768:1024,lowEnd?768:1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
  const fill=new THREE.DirectionalLight(0x7896b6,.55);fill.position.set(45,25,-50);scene.add(fill);
- const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ // Cinematic anime art direction: stepped toon lighting with clean color bands.
+ const toonSteps=new Uint8Array([28,28,28,255,112,112,112,255,205,205,205,255,255,255,255,255]);
+ const toonGradient=new THREE.DataTexture(toonSteps,4,1,THREE.RGBAFormat);toonGradient.magFilter=THREE.NearestFilter;toonGradient.minFilter=THREE.NearestFilter;toonGradient.generateMipmaps=false;toonGradient.needsUpdate=true;
+ const mat=(c,r=.82,m=0)=>new THREE.MeshToonMaterial({color:c,gradientMap:toonGradient});
  const groundMat=mat(0x58634b),rockMat=mat(0x59615d),concrete=mat(0x737a78,.9),darkMetal=mat(0x202b32,.42,.72),glass=new THREE.MeshPhysicalMaterial({color:0x284d5a,roughness:.16,metalness:.48,transparent:true,opacity:.82});
  const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500,1,1),new THREE.MeshStandardMaterial({color:0x174657,roughness:.25,metalness:.25}));water.rotation.x=-Math.PI/2;water.position.y=-4;scene.add(water);
  const island=new THREE.Group();scene.add(island);
@@ -70,31 +73,69 @@ if(root){
   for(let b=0;b<3;b++){const branch=mesh(island,new THREE.CylinderGeometry(.07,.13,1.8,7),bark,x+(Math.random()-.5)*.8,8.4+height*.48,z+(Math.random()-.5)*.8);branch.rotation.z=(Math.random()-.5)*.8;}
   for(let k=0;k<4;k++){const crown=mesh(island,new THREE.IcosahedronGeometry(1.45+Math.random()*.7,1),leafM[(i+k)%3],x+(Math.random()-.5)*1.4,8.7+height*.48+k*.65,z+(Math.random()-.5)*1.4);crown.scale.y=.9;}
  }
- // Character rig: detailed human silhouette, layered tactical clothes, hands, boots, straps
- const skin=mat(0x9a765f),fabric=mat(0x202a31,.92),fabric2=mat(0x35434a,.88),vest=mat(0x414b4d,.8),boot=mat(0x111719,.8),red=mat(0x8d333d,.6),visor=new THREE.MeshPhysicalMaterial({color:0x152d38,metalness:.65,roughness:.15,clearcoat:1});
- function limb(parent,a,b,r1,r2,m){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),d=v2.clone().sub(v1);const o=mesh(parent,new THREE.CylinderGeometry(r2,r1,d.length(),12),m,...v1.clone().add(v2).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
+ // Anime character system: expressive faces, layered outfits, distinct silhouettes and toon lighting.
+ const skinTones=[0xf2c5a5,0xe8b99b,0xf4cdb0,0xdba987];
+ const hairColors=[0x171d2b,0x273044,0x70402e,0x24252d];
+ const outfitColors=[0x263b50,0x46536d,0x4b6262,0x5b4147];
+ const accentColors=[0x58d5e5,0xe6b85d,0x85c9b1,0xd77a83];
+ const skin=mat(0xf0c4a4),fabric=mat(0x202a31),fabric2=mat(0x35434a),vest=mat(0x414b4d),boot=mat(0x111719),red=mat(0x8d333d);
+ const eyeWhite=mat(0xfff7ed),irisBlue=mat(0x253e68),ink=mat(0x171925),hairBase=mat(0x171d2b);
+ function limb(parent,a,b,r1,r2,m){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),d=v2.clone().sub(v1);const o=mesh(parent,new THREE.CylinderGeometry(r2,r1,d.length(),10),m,...v1.clone().add(v2).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
  function makeHuman(x,z,isPlayer=false,index=0){
   const g=new THREE.Group();scene.add(g);g.position.set(x,7.55,z);
-  const shirt=isPlayer?fabric:mat([0x3b4a50,0x5b5146,0x4b5c59,0x59636a][index%4]);
-  // torso and tactical vest
-  const torso=mesh(g,new THREE.CapsuleGeometry(.39,.65,5,12),shirt,0,1.35,0);torso.scale.set(1,1.08,.72);
-  mesh(g,new THREE.BoxGeometry(.62,.62,.12),isPlayer?vest:fabric2,0,1.42,-.29);
-  // neck and head
-  cyl(g,0,1.98,0,.13,.14,.25,skin,12);
-  const head=mesh(g,new THREE.SphereGeometry(.255,20,16),skin,0,2.25,0);head.scale.set(.88,1.13,.92);
-  // hair/headgear and face visor/eyes
-  mesh(g,new THREE.SphereGeometry(.26,16,10,0,Math.PI*2,0,Math.PI*.55),isPlayer?fabric:mat(0x292c2d),0,2.37,0);
-  if(isPlayer){mesh(g,new THREE.BoxGeometry(.38,.11,.08),visor,0,2.28,-.22);box(g,0,1.72,-.36,.16,.42,.06,red);}
-  else{mesh(g,new THREE.SphereGeometry(.035,8,8),mat(0x161a1b),-.09,2.28,-.22);mesh(g,new THREE.SphereGeometry(.035,8,8),mat(0x161a1b),.09,2.28,-.22);}
-  // arms, elbows, hands
+  const palette=index%4,skinMat=mat(skinTones[palette]),hairMat=mat(isPlayer?0x141a2a:hairColors[palette]),shirt=mat(isPlayer?0x202b42:outfitColors[palette]),coat=mat(isPlayer?0x172333:outfitColors[palette]),accent=mat(isPlayer?0x43c8df:accentColors[palette]),pants=mat(isPlayer?0x202b38:0x303846),shoe=mat(0x111722);
+  // Body proportions are intentionally anime-stylized: compact torso, long legs and larger head.
+  const torso=mesh(g,new THREE.CapsuleGeometry(.34,.62,5,12),shirt,0,1.34,0);torso.scale.set(1.12,1.12,.82);
+  const jacket=mesh(g,new THREE.BoxGeometry(.69,.76,.17),coat,0,1.34,-.055);jacket.scale.set(1,.98,1);
+  box(g,0,1.45,-.16,.055,.72,.035,accent);
+  // Collar, shoulder panels, belt and small story-specific insignia.
+  for(const side of [-1,1]){const lapel=mesh(g,new THREE.ConeGeometry(.16,.43,4),shirt,side*.19,1.68,-.19);lapel.rotation.z=side*.3;box(g,side*.39,1.56,0,.13,.28,.22,accent);}
+  box(g,0,1.02,-.03,.65,.13,.48,ink);box(g,.22,1.03,-.285,.13,.13,.035,accent);
+  // Neck and oversized expressive anime head.
+  cyl(g,0,1.94,0,.12,.13,.25,skinMat,12);
+  const head=mesh(g,new THREE.SphereGeometry(.34,24,20),skinMat,0,2.27,-.015);head.scale.set(.92,1.12,.88);
+  // Ears.
+  for(const side of [-1,1])mesh(g,new THREE.SphereGeometry(.075,12,10),skinMat,side*.315,2.25,-.005);
+  // Large eyes looking forward (-Z), layered iris and highlights.
+  for(const side of [-1,1]){
+   const eye=mesh(g,new THREE.SphereGeometry(.095,16,12),eyeWhite,side*.13,2.31,-.294);eye.scale.set(1,.78,.42);
+   const iris=mesh(g,new THREE.SphereGeometry(.057,14,12),mat(isPlayer?0x3b8da9:[0x4d8b9e,0x9a7045,0x5d8a72,0x7b536f][palette]),side*.13,2.305,-.333);iris.scale.set(.86,1.12,.38);
+   mesh(g,new THREE.SphereGeometry(.026,10,8),ink,side*.13,2.30,-.351);
+   mesh(g,new THREE.SphereGeometry(.021,8,8),eyeWhite,side*.105,2.335,-.365);
+   const brow=mesh(g,new THREE.BoxGeometry(.15,.027,.035),hairMat,side*.13,2.435,-.31);brow.rotation.z=side*-.12;
+  }
+  // Tiny nose and expressive mouth.
+  mesh(g,new THREE.SphereGeometry(.025,8,8),mat(0xd99d83),0,2.22,-.322);
+  mesh(g,new THREE.BoxGeometry(.09,.018,.018),mat(0x9c5360),0,2.145,-.319);
+  // Sculpted hair cap and separate swept locks; player has a recognisable spiky silhouette.
+  const cap=mesh(g,new THREE.SphereGeometry(.355,20,16,0,Math.PI*2,0,Math.PI*.58),hairMat,0,2.43,.015);cap.scale.set(1.04,.9,1);
+  for(let k=0;k<7;k++){const side=(k-3)/3,lock=mesh(g,new THREE.ConeGeometry(.105,.36+(k%3)*.045,7),hairMat,side*.235,2.55-(Math.abs(side)*.035,-.025);lock.rotation.z=-side*.52;lock.rotation.x=-.18;}
+  // Framing bangs over the forehead.
+  for(let k=0;k<3;k++){const bang=mesh(g,new THREE.ConeGeometry(.105,.27,7),hairMat,(k-1)*.16,2.38,-.285);bang.rotation.x=-.22;bang.rotation.z=(k-1)*-.28;}
+  if(index===1&&!isPlayer){mesh(g,new THREE.BoxGeometry(.7,.09,.06),mat(0x3d4655),0,2.61,.01);}
+  // Long coat tails and shoulder straps add readable anime silhouette.
+  for(const side of [-1,1]){const tail=mesh(g,new THREE.BoxGeometry(.22,.58,.13),coat,side*.23,.82,.055);tail.rotation.z=side*.08;const strap=mesh(g,new THREE.BoxGeometry(.075,.63,.035),accent,side*.22,1.42,-.16);strap.rotation.z=side*.28;}
+  // Articulated arms with cuffs, hands and visible gloves.
   const arms=[];
-  for(const s of [-1,1]){const shoulder=[s*.43,1.65,0],elbow=[s*.58,1.05,.02],hand=[s*.55,.65,-.08];limb(g,shoulder,elbow,.16,.12,shirt);mesh(g,new THREE.SphereGeometry(.13,10,8),shirt,...elbow);limb(g,elbow,hand,.12,.085,fabric2);mesh(g,new THREE.SphereGeometry(.095,10,8),skin,...hand);arms.push({s,shoulder,elbow,hand});}
-  // legs with knees and boots
+  for(const side of [-1,1]){
+   const shoulder=[side*.42,1.62,0],elbow=[side*.57,1.12,-.015],hand=[side*.55,.72,-.07];
+   const upper=limb(g,shoulder,elbow,.145,.115,coat);const joint=mesh(g,new THREE.SphereGeometry(.115,10,8),shirt,...elbow);
+   const lower=limb(g,elbow,hand,.11,.078,shirt);cyl(g,side*.55,.82,-.045,.085,.09,.13,accent,10);
+   mesh(g,new THREE.SphereGeometry(.085,10,8),skinMat,...hand);
+   arms.push({upper,lower,side});
+  }
+  // Long anime legs, knee guards and chunky boots.
   const legs=[];
-  for(const s of [-1,1]){const hip=[s*.19,.82,0],knee=[s*.22,.43,.03],ankle=[s*.23,.13,0],upper=limb(g,hip,knee,.19,.14,fabric2);mesh(g,new THREE.SphereGeometry(.14,10,8),fabric2,...knee);const lower=limb(g,knee,ankle,.14,.09,fabric);mesh(g,new THREE.BoxGeometry(.22,.14,.38),boot,s*.23,.08,-.11);legs.push({upper,lower,side:s});}
-  // radio, belt, shoulder straps and ID patch
-  box(g,.36,1.4,.02,.13,.27,.16,darkMetal);box(g,-.2,1.07,-.34,.24,.13,.08,darkMetal);
-  box(g,isPlayer?.24:-.24,1.55,-.36,.18,.12,.035,red);
+  for(const side of [-1,1]){
+   const hip=[side*.19,.88,0],knee=[side*.205,.43,.015],ankle=[side*.22,.13,-.015];
+   const upper=limb(g,hip,knee,.17,.125,pants);mesh(g,new THREE.SphereGeometry(.125,10,8),pants,...knee);
+   const lower=limb(g,knee,ankle,.125,.085,pants);
+   box(g,side*.22,.105,-.115,.24,.17,.39,shoe);box(g,side*.22,.48,-.09,.22,.12,.07,accent);
+   legs.push({upper,lower,side});
+  }
+  // Distinct accessory: player radio; NPCs carry different shoulder badges.
+  if(isPlayer){box(g,.39,1.42,.02,.14,.3,.16,ink);box(g,.39,1.55,-.07,.09,.05,.025,accent);}
+  else{const badge=mesh(g,new THREE.CircleGeometry(.095,12),accent,-.28,1.56,-.18);badge.rotation.y=0;}
   return {g,legs,arms,phase:index*1.7,x,z,isPlayer};
  }
  const player=makeHuman(0,20,true),npcs=[makeHuman(-8,-5,false,0),makeHuman(8,-10,false,1),makeHuman(16,5,false,2),makeHuman(-19,3,false,3)];
