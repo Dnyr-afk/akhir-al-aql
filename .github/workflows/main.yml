@@ -38,6 +38,7 @@ jobs:
           test -f public/manifest.webmanifest
           test -f capacitor.config.json
           node --check server.js
+          node --check public/island.js
           sed -n '/^<script>$/,/^<\/script>$/p' public/index.html | sed '1d;$d' > /tmp/game-inline.js
           node --check /tmp/game-inline.js
           npm test
