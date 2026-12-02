@@ -35,6 +35,7 @@ jobs:
           test -f public/manifest.webmanifest
           test -f capacitor.config.json
           node --check server.js
+          npm test
 
       - name: Initialize Android project
         run: npx cap add android
