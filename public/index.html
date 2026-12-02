@@ -127,6 +127,6 @@ function startNew(){S=fresh();S.log=[];S.recent=[];selectedEvidence=[];$('sceneT
 $('newGame').onclick=()=>{if(S.turn>1&&!confirm('بدء تحقيق جديد سيمسح الحفظ الحالي. هل تريد المتابعة؟'))return;startNew()};
 $('restartBtn').onclick=()=>{if(!confirm('هل تريد بدء تحقيق جديد؟ سيتم استبدال الحفظ الحالي.'))return;startNew()};
 $('resumeGame').onclick=()=>{$('intro').style.display='none';render()};
-render();window.addEventListener('nexus-discovery',e=>{S.location='جزيرة NEXUS';S.recent.push('اكتشاف ميداني: '+String(e.detail||'موقع غير معروف'));S.recent=S.recent.slice(-12);save();render();});checkApi();if(S.turn>1)$('resumeGame').textContent='استكمال التحقيق المحفوظ';else $('resumeGame').style.display='none';
+render();window.addEventListener('nexus-discovery',e=>{const clue=String(e.detail||'موقع غير معروف').slice(0,220);S.location='جزيرة NEXUS';S.recent.push('اكتشاف ميداني: '+clue);S.recent=S.recent.slice(-12);if(!S.evidence.includes(clue)){S.evidence.push(clue);S.evidence=S.evidence.slice(-30);S.progress=Math.min(100,(S.progress||0)+3);S.memory.push('اكتشاف ميداني مؤكد: '+clue);S.memory=S.memory.slice(-30)}save();render();});checkApi();if(S.turn>1)$('resumeGame').textContent='استكمال التحقيق المحفوظ';else $('resumeGame').style.display='none';
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script></body></html>
