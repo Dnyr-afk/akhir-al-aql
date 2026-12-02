@@ -52,3 +52,12 @@ test('story engine validates locations and milestone identifiers', async () => {
   assert.match(server, /timeAdvance/);
   assert.match(server, /completedMilestones/);
 });
+
+
+test('story bible defines coherent identity reveal and multiple endings', async () => {
+  const server = await read('../server.js');
+  assert.match(server, /مشروع ECHO/);
+  assert.match(server, /الكتاب القصصي الثابت/);
+  assert.match(server, /expose.*escape.*inherit.*sacrifice/);
+  assert.match(server, /milestoneChapters/);
+});
