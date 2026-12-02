@@ -73,7 +73,7 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   '16) لا تمنح الفوز أو القبض النهائي بسبب فعل عادي أو محاولة واحدة. النهاية تحتاج تمهيدًا وأدلة حاسمة.\n' +
   '17) لا تجعل اللاعب سيفًا أو مهندس بيانات؛ هويته مجهولة حتى تتكشف تدريجيًا. استخدم المرشح 017 أو «أنت» إلى أن يكتشف اسمه.\n' +
   'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، location (اسم موقع رسمي أو الموقع الحالي)، timeAdvance (number من 3 إلى 30)، milestones (array من المعرّفات المسموحة التي اكتملت الآن فقط)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو expose أو escape أو inherit أو sacrifice)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
-const locations = ['غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
+const locations = ['جزيرة NEXUS', 'غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
 const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];
 const milestoneChapters = [['bracelet_exam', 'voice_clue'], ['mira_interview', 'camera_gap'], ['staff_record'], ['memory_session'], ['core_access'], ['identity_reveal']];
 const asString = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
