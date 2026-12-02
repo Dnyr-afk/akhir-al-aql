@@ -66,7 +66,7 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   '15) memory يلخص حقيقة جديدة أو أثرًا دائمًا مفيدًا للاستمرارية. hidden يسجل تطورات سرية للمحرك فقط ولا يظهر للاعب.\n' +
   '16) لا تمنح الفوز أو القبض النهائي بسبب فعل عادي أو محاولة واحدة. النهاية تحتاج تمهيدًا وأدلة حاسمة.\n' +
   '17) لا تجعل اللاعب سيفًا أو مهندس بيانات؛ هويته مجهولة حتى تتكشف تدريجيًا. استخدم المرشح 017 أو «أنت» إلى أن يكتشف اسمه.\n' +
-  'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
+  'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، location (اسم موقع رسمي أو الموقع الحالي)، timeAdvance (number من 3 إلى 30)، milestones (array من المعرّفات المسموحة التي اكتملت الآن فقط)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
 const locations = ['غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
 const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];
 const milestoneChapters = [['bracelet_exam', 'voice_clue'], ['mira_interview', 'camera_gap'], ['staff_record'], ['memory_session'], ['core_access'], ['identity_reveal']];
