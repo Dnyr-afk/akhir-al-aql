@@ -6,11 +6,11 @@ if(root){
  scene.background=new THREE.Color(0x9aaeb5); scene.fog=new THREE.Fog(0x9aaeb5,75,190);
  const camera=new THREE.PerspectiveCamera(62,1,.1,350);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const lowEnd=(navigator.deviceMemory||4)<=4; renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowEnd?1.15:1.45)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  scene.add(new THREE.HemisphereLight(0xd8e9f0,0x344039,1.55));
- const sun=new THREE.DirectionalLight(0xffe1b7,2.35);sun.position.set(-55,85,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffe1b7,2.35);sun.position.set(-55,85,35);sun.castShadow=true;sun.shadow.mapSize.set(lowEnd?768:1024,lowEnd?768:1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
  const fill=new THREE.DirectionalLight(0x7896b6,.55);fill.position.set(45,25,-50);scene.add(fill);
  const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const groundMat=mat(0x58634b),rockMat=mat(0x59615d),concrete=mat(0x737a78,.9),darkMetal=mat(0x202b32,.42,.72),glass=new THREE.MeshPhysicalMaterial({color:0x284d5a,roughness:.16,metalness:.48,transparent:true,opacity:.82});
@@ -28,8 +28,12 @@ if(root){
  function cyl(p,x,y,z,rt,rb,h,m,n=16){return mesh(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
  // Grass scatter, rocks and coastal detail
  const grassMat=[mat(0x65704d),mat(0x747654),mat(0x485b43)];
- for(let i=0;i<1100;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*39,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<15&&z>-29&&z<16)continue;
-  const h=.16+Math.random()*.38;const blade=mesh(island,new THREE.ConeGeometry(.055,h,3),grassMat[i%3],x,7.45+h/2,z);blade.rotation.z=(Math.random()-.5)*.5;blade.rotation.x=(Math.random()-.5)*.5;}
+ // GPU instancing keeps dense grass detail with a fraction of the draw calls.
+ const grassGeo=new THREE.ConeGeometry(.055,.34,3);
+ for(let c=0;c<grassMat.length;c++){const count=lowEnd?180:360,batch=new THREE.InstancedMesh(grassGeo,grassMat[c],count),dummy=new THREE.Object3D();let used=0;
+  for(let i=0;i<count*3&&used<count;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*39,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<15&&z>-29&&z<16)continue;
+   dummy.position.set(x,7.62,z);dummy.rotation.set((Math.random()-.5)*.5,Math.random()*Math.PI*2,(Math.random()-.5)*.5);dummy.scale.setScalar(.65+Math.random()*.8);dummy.updateMatrix();batch.setMatrixAt(used++,dummy.matrix);}
+  batch.count=used;batch.instanceMatrix.needsUpdate=true;island.add(batch);}
  for(let i=0;i<85;i++){const a=Math.random()*Math.PI*2,r=43+Math.random()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;const b=mesh(island,new THREE.DodecahedronGeometry(.55+Math.random()*2,1),rockMat,x,2+Math.random()*2,z);b.rotation.set(Math.random(),Math.random(),Math.random());}
  // road network with shoulders
  const asphalt=mat(0x343b3d,.96),lineMat=mat(0xd2c9a7);
