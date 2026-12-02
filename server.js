@@ -131,11 +131,18 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
         if (cast.some(c => c.name === name)) validTrust[name] = clamp(asNumber(value), -15, 15);
       }
     }
-    const ending = ['caught', 'win', 'secret', 'expose', 'escape', 'inherit', 'sacrifice'].includes(result.ending) ? result.ending : null;
     const requestedLocation = asString(result.location, 80);
     const location = locations.includes(requestedLocation) ? requestedLocation : compactState.location;
     const currentMilestoneGroup = milestoneChapters.find(group => !group.every(id => compactState.completedMilestones.includes(id))) || milestoneChapters[milestoneChapters.length - 1];
     const milestones = Array.isArray(result.milestones) ? [...new Set(result.milestones.filter(x => currentMilestoneGroup.includes(x)))].slice(0, 2) : [];
+    const completedAfterTurn = new Set([...compactState.completedMilestones, ...milestones]);
+    const newEvidenceCount = Array.isArray(result.evidence) ? result.evidence.filter(x => typeof x === 'string' && x.trim()).length : 0;
+    const totalEvidenceCount = compactState.knownEvidence.length + newEvidenceCount;
+    let ending = result.ending === 'caught' ? 'caught' : null;
+    if (result.ending === 'expose' && completedAfterTurn.has('identity_reveal') && totalEvidenceCount >= 6) ending = 'expose';
+    if (result.ending === 'escape' && completedAfterTurn.has('camera_gap') && completedAfterTurn.has('staff_record') && totalEvidenceCount >= 4) ending = 'escape';
+    if (result.ending === 'inherit' && completedAfterTurn.has('memory_session') && (compactState.trust['الدكتور نادر'] || 0) >= 15) ending = 'inherit';
+    if (result.ending === 'sacrifice' && completedAfterTurn.has('core_access') && totalEvidenceCount >= 5) ending = 'sacrifice';
     res.json({
       scene: asString(result.scene, 1800),
       location,
