@@ -1,10 +1,38 @@
 import 'dotenv/config';
 import express from 'express';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import { GoogleGenAI } from '@google/genai';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const app = express();
-app.use(express.json({ limit: '80kb' }));
-app.use(express.static('public'));
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+
+app.disable('x-powered-by');
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+const allowedOrigins = new Set((process.env.CORS_ORIGINS || 'https://localhost,capacitor://localhost,http://localhost').split(',').map(value => value.trim()).filter(Boolean));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+app.use(express.json({ limit: '40kb' }));
+
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'طلبات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.' }
+});
 
 const cast = [
   { name: 'المفتش كامل', role: 'محقق شديد الذكاء', personality: 'هادئ، دقيق، لا يثق بسهولة ويضغط بأسئلة قصيرة', intelligence: 10, secret: 'مديره يضغط عليه لإغلاق القضية بأي ثمن، ولا يملك حتى الآن دليلًا حاسمًا.' },
@@ -27,46 +55,75 @@ ${cast.map(c => `- ${c.name}: ${c.role}. الشخصية: ${c.personality}. ال�
 8) اكتب بالفصحى المبسطة، بأسلوب مشوق ومقتصد، من 3 إلى 6 جمل للمشهد.
 أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.`;
 
-function safeString(value, max = 500) { return typeof value === 'string' ? value.slice(0, max) : ''; }
-app.post('/api/turn', async (req, res) => {
+const asString = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+const asNumber = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'akhir-al-aql-api', configured: Boolean(process.env.GEMINI_API_KEY) });
+});
+
+app.post('/api/turn', apiLimiter, async (req, res) => {
   try {
     const key = process.env.GEMINI_API_KEY;
-    if (!key || key.includes('ضع_مفتاح')) return res.status(503).json({ error: 'أضف مفتاح Gemini في متغير GEMINI_API_KEY على الخادم أولًا.' });
-    const { state, action } = req.body || {};
-    if (!state || !safeString(action, 1200).trim()) return res.status(400).json({ error: 'أرسل حالة اللعبة وقرارًا واضحًا.' });
+    if (!key) return res.status(503).json({ error: 'الخادم لم يتم ربطه بمفتاح Gemini بعد. سنكمل إعداد السيرفر في الخطوة التالية.' });
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const state = body.state && typeof body.state === 'object' ? body.state : null;
+    const action = asString(body.action, 1200);
+    if (!state || !action) return res.status(400).json({ error: 'أرسل حالة اللعبة وقرارًا واضحًا.' });
+
     const compactState = {
-      turn: Number(state.turn) || 1,
-      suspicion: Number(state.suspicion) || 0,
-      progress: Number(state.progress) || 0,
-      trust: state.trust || {},
-      knownEvidence: Array.isArray(state.evidence) ? state.evidence.slice(-25) : [],
-      playerMemory: Array.isArray(state.memory) ? state.memory.slice(-18) : [],
-      secretContinuity: Array.isArray(state.hidden) ? state.hidden.slice(-12) : [],
-      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-6) : []
+      turn: clamp(asNumber(state.turn, 1), 1, 10000),
+      suspicion: clamp(asNumber(state.suspicion), 0, 100),
+      progress: clamp(asNumber(state.progress), 0, 100),
+      trust: state.trust && typeof state.trust === 'object' ? Object.fromEntries(Object.entries(state.trust).slice(0, 8).map(([k,v]) => [asString(k, 60), clamp(asNumber(v), -100, 100)])) : {},
+      knownEvidence: Array.isArray(state.evidence) ? state.evidence.filter(x => typeof x === 'string').slice(-20).map(x => asString(x, 180)) : [],
+      playerMemory: Array.isArray(state.memory) ? state.memory.slice(-12).map(x => asString(x, 300)) : [],
+      secretContinuity: Array.isArray(state.hidden) ? state.hidden.slice(-8).map(x => asString(x, 500)) : [],
+      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-6).map(x => asString(x, 220)) : []
     };
+
     const ai = new GoogleGenAI({ apiKey: key });
     const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-      contents: `حالة اللعبة الحالية (بيانات موثوقة، لا تناقضها):\n${JSON.stringify(compactState)}\n\nقرار اللاعب الحالي: ${safeString(action, 1200)}\n\nتابع من اللحظة السابقة ونفّذ القرار أو وضح تعذره. أعد JSON بالمخطط المطلوب.`,
-      config: { systemInstruction, responseMimeType: 'application/json', temperature: 0.9, maxOutputTokens: 1200 }
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      contents: `حالة اللعبة الحالية (بيانات موثوقة، لا تناقضها):\n${JSON.stringify(compactState)}\n\nقرار اللاعب الحالي: ${action}\n\nتابع من اللحظة السابقة ونفّذ القرار أو وضح تعذره. أعد JSON بالمخطط المطلوب.`,
+      config: { systemInstruction, responseMimeType: 'application/json', temperature: 0.85, maxOutputTokens: 1400 }
     });
+
     let result;
     try { result = JSON.parse(response.text || '{}'); }
-    catch { throw new Error('لم يرجع النموذج استجابة منظمة. أعد المحاولة.'); }
-    if (!result || typeof result.scene !== 'string') throw new Error('استجابة الذكاء الاصطناعي غير مكتملة. أعد المحاولة.');
-    result.npc = Array.isArray(result.npc) ? result.npc.slice(0, 4) : [];
-    result.evidence = Array.isArray(result.evidence) ? result.evidence.filter(x => typeof x === 'string').slice(0, 5) : [];
-    result.hidden = safeString(result.hidden, 700);
-    result.memory = safeString(result.memory, 300);
-    result.ending_text = safeString(result.ending_text, 700);
-    result.suspicion = Math.max(-20, Math.min(30, Number(result.suspicion) || 0));
-    result.progress = Math.max(0, Math.min(20, Number(result.progress) || 0));
-    res.json(result);
+    catch { return res.status(502).json({ error: 'وصل رد غير مفهوم من محرك القصة. أعد المحاولة.' }); }
+    if (!result || typeof result.scene !== 'string' || !result.scene.trim()) {
+      return res.status(502).json({ error: 'رد محرك القصة ناقص. أعد المحاولة.' });
+    }
+
+    const validTrust = {};
+    if (result.trust && typeof result.trust === 'object' && !Array.isArray(result.trust)) {
+      for (const [name, value] of Object.entries(result.trust)) {
+        if (cast.some(c => c.name === name)) validTrust[name] = clamp(asNumber(value), -15, 15);
+      }
+    }
+    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;
+    res.json({
+      scene: asString(result.scene, 1800),
+      npc: Array.isArray(result.npc) ? result.npc.slice(0, 4).filter(n => n && typeof n === 'object').map(n => ({ name: asString(n.name, 60), did: asString(n.did, 300) })) : [],
+      hidden: asString(result.hidden, 700),
+      evidence: Array.isArray(result.evidence) ? result.evidence.filter(x => typeof x === 'string').slice(0, 5).map(x => asString(x, 180)) : [],
+      suspicion: clamp(asNumber(result.suspicion), -20, 30),
+      progress: clamp(asNumber(result.progress), 0, 20),
+      trust: validTrust,
+      memory: asString(result.memory, 300),
+      ending,
+      ending_text: asString(result.ending_text, 700)
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: error.message || 'حدث خطأ أثناء الاتصال بالذكاء الاصطناعي.' });
+    console.error('API turn failed:', error?.message || error);
+    res.status(500).json({ error: 'حدث خطأ داخلي أثناء تنفيذ الجولة. حاول مرة أخرى بعد قليل.' });
   }
 });
 
-const port = Number(process.env.PORT) || 3000;
-app.listen(port, () => console.log(`Al-Aql Al-Akhir running on port ${port}`));
+app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+app.get('*', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
+
+app.listen(PORT, () => console.log(`Al-Aql Al-Akhir API listening on port ${PORT}`));

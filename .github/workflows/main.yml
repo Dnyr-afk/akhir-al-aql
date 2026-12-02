@@ -2,11 +2,17 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main, 'chore/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,61 +31,31 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Install Capacitor
+      - name: Verify project files
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          test -f public/index.html
+          test -f public/app-config.js
+          test -f public/manifest.webmanifest
+          test -f capacitor.config.json
+          node --check server.js
+          npm test
 
-      - name: Configure Capacitor
-        run: |
-          npx cap init "العقل الأخير" "com.akhiralaql.game" --web-dir public
-          npx cap add android
+      - name: Initialize Android project
+        run: npx cap add android
 
-      - name: Sync Android
+      - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Configure Maven mirrors
+      - name: Build Debug APK
+        working-directory: android
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          files = [
-              Path("android/settings.gradle"),
-              Path("android/settings.gradle.kts"),
-              Path("android/build.gradle"),
-              Path("android/build.gradle.kts")
-          ]
-
-          mirror = '''
-                  maven {
-                      url "https://maven.aliyun.com/repository/public"
-                  }
-                  maven {
-                      url "https://maven.aliyun.com/repository/google"
-                  }
-          '''
-
-          for path in files:
-              if path.exists():
-                  text = path.read_text()
-                  if "repositories {" in text and "aliyun.com" not in text:
-                      text = text.replace(
-                          "repositories {",
-                          "repositories {\n" + mirror,
-                          1
-                      )
-                      path.write_text(text)
-          PY
-
-      - name: Build APK
-        run: |
-          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --refresh-dependencies
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: akhir-al-aql-apk
+          name: akhir-al-aql-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
