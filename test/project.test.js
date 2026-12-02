@@ -60,4 +60,7 @@ test('story bible defines coherent identity reveal and multiple endings', async 
   assert.match(server, /الكتاب القصصي الثابت/);
   assert.match(server, /expose.*escape.*inherit.*sacrifice/);
   assert.match(server, /milestoneChapters/);
+  assert.match(server, /completedAfterTurn/);
+  assert.match(server, /totalEvidenceCount/);
+  assert.match(server, /result\.ending === 'sacrifice'/);
 });
