@@ -109,7 +109,7 @@ if(root){
   mesh(g,new THREE.BoxGeometry(.09,.018,.018),mat(0x9c5360),0,2.145,-.319);
   // Sculpted hair cap and separate swept locks; player has a recognisable spiky silhouette.
   const cap=mesh(g,new THREE.SphereGeometry(.355,20,16,0,Math.PI*2,0,Math.PI*.58),hairMat,0,2.43,.015);cap.scale.set(1.04,.9,1);
-  for(let k=0;k<7;k++){const side=(k-3)/3,lock=mesh(g,new THREE.ConeGeometry(.105,.36+(k%3)*.045,7),hairMat,side*.235,2.55-(Math.abs(side)*.035,-.025);lock.rotation.z=-side*.52;lock.rotation.x=-.18;}
+  for(let k=0;k<7;k++){const side=(k-3)/3,lock=mesh(g,new THREE.ConeGeometry(.105,.36+(k%3)*.045,7),hairMat,side*.235,2.55-Math.abs(side)*.035,-.025);lock.rotation.z=-side*.52;lock.rotation.x=-.18;}
   // Framing bangs over the forehead.
   for(let k=0;k<3;k++){const bang=mesh(g,new THREE.ConeGeometry(.105,.27,7),hairMat,(k-1)*.16,2.38,-.285);bang.rotation.x=-.22;bang.rotation.z=(k-1)*-.28;}
   if(index===1&&!isPlayer){mesh(g,new THREE.BoxGeometry(.7,.09,.06),mat(0x3d4655),0,2.61,.01);}
