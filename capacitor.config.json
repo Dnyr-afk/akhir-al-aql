@@ -1,0 +1,6 @@
+{
+  "appId": "com.akhiralaql.game",
+  "appName": "العقل الأخير",
+  "webDir": "public",
+  "server": { "androidScheme": "https" }
+}
