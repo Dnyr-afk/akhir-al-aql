@@ -2,128 +2,121 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const root=document.getElementById('islandRoot');
 if(root){
- const canvas=document.getElementById('islandCanvas');
- const scene=new THREE.Scene();
- scene.background=new THREE.Color(0x07121b);
- scene.fog=new THREE.FogExp2(0x07121b,0.012);
- const camera=new THREE.PerspectiveCamera(58,1,0.1,500);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
- renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
- const hemi=new THREE.HemisphereLight(0x9db9d1,0x17241e,1.35);scene.add(hemi);
- const moon=new THREE.DirectionalLight(0x9ab8e8,2.1);moon.position.set(-45,65,25);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
- const warm=new THREE.PointLight(0xffb66c,35,65);warm.position.set(4,8,-9);scene.add(warm);
- const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- const waterMat=new THREE.MeshStandardMaterial({color:0x092b3a,roughness:.24,metalness:.35});
- const water=new THREE.Mesh(new THREE.PlaneGeometry(420,420),waterMat);water.rotation.x=-Math.PI/2;water.position.y=-2.7;scene.add(water);
+ const canvas=document.getElementById('islandCanvas'), scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x9aaeb5); scene.fog=new THREE.Fog(0x9aaeb5,75,190);
+ const camera=new THREE.PerspectiveCamera(62,1,.1,350);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ scene.add(new THREE.HemisphereLight(0xd8e9f0,0x344039,1.55));
+ const sun=new THREE.DirectionalLight(0xffe1b7,2.35);sun.position.set(-55,85,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
+ const fill=new THREE.DirectionalLight(0x7896b6,.55);fill.position.set(45,25,-50);scene.add(fill);
+ const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const groundMat=mat(0x58634b),rockMat=mat(0x59615d),concrete=mat(0x737a78,.9),darkMetal=mat(0x202b32,.42,.72),glass=new THREE.MeshPhysicalMaterial({color:0x284d5a,roughness:.16,metalness:.48,transparent:true,opacity:.82});
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500,1,1),new THREE.MeshStandardMaterial({color:0x174657,roughness:.25,metalness:.25}));water.rotation.x=-Math.PI/2;water.position.y=-4;scene.add(water);
  const island=new THREE.Group();scene.add(island);
- const land=new THREE.Mesh(new THREE.CylinderGeometry(48,54,8,64,1,false),mat(0x283a32));land.position.y=-1.2;land.receiveShadow=true;land.castShadow=true;island.add(land);
- const top=new THREE.Mesh(new THREE.CylinderGeometry(46,48,2,64),mat(0x40513b));top.position.y=3.1;top.receiveShadow=true;island.add(top);
- const inner=new THREE.Mesh(new THREE.CylinderGeometry(31,36,1.4,48),mat(0x354b39));inner.position.y=4.55;inner.receiveShadow=true;island.add(inner);
- function box(parent,x,y,z,w,h,d,m,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
- function cylinder(parent,x,y,z,rt,rb,h,m,n=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
- // Access road and illuminated research complex
- const road= new THREE.Mesh(new THREE.PlaneGeometry(9,72),mat(0x252b2c));road.rotation.x=-Math.PI/2;road.position.set(0,4.66,0);road.receiveShadow=true;island.add(road);
- for(let z=-31;z<34;z+=8){box(island,0,4.69,z,.12,.025,2.2,mat(0xc4a76e));}
- const facility= new THREE.Group();facility.position.set(0,4.7,-15);island.add(facility);
- box(facility,0,3,0,24,6,15,mat(0x28313a,.62,.25));
- box(facility,0,6.2,0,25,.5,16,mat(0x101a25,.45,.35));
- box(facility,0,2.3,7.7,8,4.6,.45,mat(0x101923,.35,.4));
- const glass= new THREE.MeshStandardMaterial({color:0x173b4a,emissive:0x0b526b,emissiveIntensity:1.1,metalness:.55,roughness:.22});
- for(let x=-9;x<=9;x+=6){box(facility,x,3.3,7.78,3.1,2.7,.12,glass);}
- box(facility,0,1.5,7.9,2.5,3,.25,mat(0x0b131c,.3,.3));
- // Annexes
- box(island,-17,6.3,-4,9,3.5,8,mat(0x303a42,.6,.2));
- box(island,-17,8.2,-4,9.5,.4,8.5,mat(0x111c26,.4,.3));
- box(island,17,5.9,-8,8,2.8,7,mat(0x343d43,.65,.15));
- box(island,17,7.5,-8,8.5,.35,7.5,mat(0x121b25,.4,.3));
- // helipad
- const pad=cylinder(island,25,4.7,17,8,8,.25,mat(0x252d32),48);pad.rotation.x=0;
- const ring=new THREE.Mesh(new THREE.TorusGeometry(6.3,.13,8,64),mat(0xd5d1bd));ring.rotation.x=Math.PI/2;ring.position.set(25,4.9,17);island.add(ring);
- box(island,25,4.92,17,1,.025,7,mat(0xe6e1cb));box(island,25,4.92,17,7,.025,1,mat(0xe6e1cb));
- // paths, forest and cliff rocks
- const pathMat=mat(0x777363);
- function path(x,z,w,d){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),pathMat);p.rotation.x=-Math.PI/2;p.position.set(x,4.68,z);island.add(p)}
- path(0,8,6,23);path(-9,-3,19,3);path(12,-6,15,3);path(17,6,3,19);path(10,19,21,3);
- const trunk=mat(0x3c3025),leaf=mat(0x263d34);
- for(let i=0;i<78;i++){
-  const a=Math.random()*Math.PI*2,r=25+Math.random()*18,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(Math.abs(x)<14&&z>-26&&z<13)continue;
-  cylinder(island,x,6.3,z,.22,.32,3.2,trunk,7);
-  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.55,4.5,7),leaf);crown.position.set(x,9.7,z);crown.castShadow=true;island.add(crown);
-  const crown2=new THREE.Mesh(new THREE.ConeGeometry(1.15,3.3,7),mat(0x314b3a));crown2.position.set(x,11.1,z);island.add(crown2);
+ // sculpted terrain: a broad natural island with uneven shoreline and grassy plateau
+ const geo=new THREE.CylinderGeometry(52,59,13,96,5,false);
+ const pos=geo.attributes.position;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i);const edge=Math.max(Math.abs(x),Math.abs(z));pos.setY(i,y+(Math.sin(x*.21)*Math.cos(z*.18)*.8)+(edge>42?Math.sin(x*.7+z*.3)*.9:0));}
+ geo.computeVertexNormals();
+ const land=new THREE.Mesh(geo,mat(0x4d5145));land.position.y=0;land.receiveShadow=true;land.castShadow=true;island.add(land);
+ const plateau=new THREE.Mesh(new THREE.CylinderGeometry(45,49,2.5,96,2),groundMat);plateau.position.y=6.3;plateau.receiveShadow=true;island.add(plateau);
+ function mesh(parent,g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+ function box(p,x,y,z,w,h,d,m,ry=0){const o=mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);o.rotation.y=ry;return o}
+ function cyl(p,x,y,z,rt,rb,h,m,n=16){return mesh(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
+ // Grass scatter, rocks and coastal detail
+ const grassMat=[mat(0x65704d),mat(0x747654),mat(0x485b43)];
+ for(let i=0;i<1100;i++){const a=Math.random()*Math.PI*2,r=8+Math.random()*39,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<15&&z>-29&&z<16)continue;
+  const h=.16+Math.random()*.38;const blade=mesh(island,new THREE.ConeGeometry(.055,h,3),grassMat[i%3],x,7.45+h/2,z);blade.rotation.z=(Math.random()-.5)*.5;blade.rotation.x=(Math.random()-.5)*.5;}
+ for(let i=0;i<85;i++){const a=Math.random()*Math.PI*2,r=43+Math.random()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;const b=mesh(island,new THREE.DodecahedronGeometry(.55+Math.random()*2,1),rockMat,x,2+Math.random()*2,z);b.rotation.set(Math.random(),Math.random(),Math.random());}
+ // road network with shoulders
+ const asphalt=mat(0x343b3d,.96),lineMat=mat(0xd2c9a7);
+ function road(x,z,w,d,rot=0){const r=mesh(island,new THREE.PlaneGeometry(w,d),asphalt,x,7.57,z);r.rotation.x=-Math.PI/2;r.rotation.z=rot;for(let i=-d/2+2;i<d/2-1;i+=5){const dash=mesh(island,new THREE.PlaneGeometry(.12,2),lineMat,x,7.59,z+i);dash.rotation.x=-Math.PI/2;dash.rotation.z=rot;}}
+ road(0,0,7,67);road(-9,-7,24,4,Math.PI/2);road(13,-8,21,4,Math.PI/2);road(14,13,4,26);
+ // Facility with layered architecture, glass bands, vents and entrance canopy
+ const fac=new THREE.Group();fac.position.set(0,7.5,-16);island.add(fac);
+ box(fac,0,3.4,0,27,6.8,17,mat(0x59636a,.72,.18));
+ box(fac,0,7,0,28,.65,18,mat(0x252f38,.42,.45));
+ box(fac,0,1.8,8.65,10,3.6,.5,darkMetal);
+ for(let x=-11;x<=11;x+=3.7){box(fac,x,4.1,8.72,2.7,3.2,.12,glass);box(fac,x,2.35,8.8,2.8,.08,.2,darkMetal);}
+ for(let x=-10;x<=10;x+=4){box(fac,x,6.1,-8.65,2.5,.28,.12,mat(0x9aa9ae,.28,.4));}
+ // Entrance portal and illuminated NEXUS sign
+ box(fac,0,2.3,9.05,3.2,4.6,.35,mat(0x111b22,.35,.4));
+ const neon=mat(0x7ed8e8,.3,.4);neon.emissive=new THREE.Color(0x1a91ad);neon.emissiveIntensity=1.5;
+ box(fac,0,5.5,9.12,5,.12,.08,neon);
+ // rooftop machinery
+ for(let x=-9;x<=9;x+=6){box(fac,x,7.65,-2,2.5,.65,3,mat(0x3d484e,.65,.35));}
+ // side buildings
+ function building(x,z,w,d,h,color){box(island,x,7.5+h/2,z,w,h,d,mat(color,.78,.15));box(island,x,7.5+h+.22,z,w+.5,.45,d+.5,darkMetal);for(let xx=x-w/2+1.3;xx<x+w/2-1;xx+=2.7)box(island,xx,8.4,z+d/2+.03,1.3,1.2,.08,glass);}
+ building(-18,-4,10,9,4.3,0x697276);building(18,-8,10,9,3.5,0x626d72);building(-20,15,8,8,3.1,0x646b68);
+ // fence around restricted compound
+ for(let x=-17;x<=17;x+=2.2){cyl(island,x,8.3,-27,.055,.055,2.1,darkMetal,8);box(island,x,9.25,-27,.045,.05,.04,mat(0x91a0a1));}
+ // helipad and control tower
+ const pad=cyl(island,27,7.65,17,8,8,.3,asphalt,64);
+ const ring=mesh(island,new THREE.TorusGeometry(6.5,.16,8,64),lineMat,27,7.85,17);ring.rotation.x=Math.PI/2;
+ box(island,27,7.86,17,1,.03,7,lineMat);box(island,27,7.86,17,7,.03,1,lineMat);
+ cyl(island,-31,14,-21,1.2,1.5,13,darkMetal,16);box(island,-31,21,-21,5,2.5,5,mat(0x3b484d,.5,.35));
+ for(const [x,z] of [[-6,3],[6,3],[-14,-4],[14,-8],[18,12],[0,-29],[25,17]]){cyl(island,x,8.7,z,.07,.09,2.4,darkMetal,10);const lamp=new THREE.PointLight(0xffd39b,3.5,10);lamp.position.set(x,10,z);island.add(lamp);mesh(island,new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffe1b5}),x,10,z);}
+ // Natural trees with branching trunks and layered foliage
+ const bark=mat(0x514338),leafM=[mat(0x344d3d),mat(0x405b43),mat(0x52654a)];
+ for(let i=0;i<95;i++){const a=Math.random()*Math.PI*2,r=24+Math.random()*18,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<15&&z>-28&&z<17)continue;
+  const height=3.8+Math.random()*2.8;cyl(island,x,7.5+height/2,z,.22,.34,height,bark,9);
+  for(let b=0;b<3;b++){const branch=mesh(island,new THREE.CylinderGeometry(.07,.13,1.8,7),bark,x+(Math.random()-.5)*.8,8.4+height*.48,z+(Math.random()-.5)*.8);branch.rotation.z=(Math.random()-.5)*.8;}
+  for(let k=0;k<4;k++){const crown=mesh(island,new THREE.IcosahedronGeometry(1.45+Math.random()*.7,1),leafM[(i+k)%3],x+(Math.random()-.5)*1.4,8.7+height*.48+k*.65,z+(Math.random()-.5)*1.4);crown.scale.y=.9;}
  }
- for(let i=0;i<45;i++){const a=Math.random()*Math.PI*2,r=42+Math.random()*9;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.6,0),mat(0x29363a));rock.position.set(Math.cos(a)*r,2+Math.random()*2,Math.sin(a)*r);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;island.add(rock)}
- // lamps
- for(const [x,z] of [[-5,5],[5,5],[-5,-5],[5,-5],[-14,-3],[14,-4],[18,13],[0,-25]]){
-  cylinder(island,x,6.2,z,.07,.09,3,mat(0x1c252b,.4,.6),8);
-  const bulb=new THREE.PointLight(0xffc47d,7,12);bulb.position.set(x,7.8,z);island.add(bulb);
-  const orb=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xffd49b}));orb.position.copy(bulb.position);island.add(orb);
+ // Character rig: detailed human silhouette, layered tactical clothes, hands, boots, straps
+ const skin=mat(0x9a765f),fabric=mat(0x202a31,.92),fabric2=mat(0x35434a,.88),vest=mat(0x414b4d,.8),boot=mat(0x111719,.8),red=mat(0x8d333d,.6),visor=new THREE.MeshPhysicalMaterial({color:0x152d38,metalness:.65,roughness:.15,clearcoat:1});
+ function limb(parent,a,b,r1,r2,m){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),d=v2.clone().sub(v1);const o=mesh(parent,new THREE.CylinderGeometry(r2,r1,d.length(),12),m,...v1.clone().add(v2).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
+ function makeHuman(x,z,isPlayer=false,index=0){
+  const g=new THREE.Group();scene.add(g);g.position.set(x,7.55,z);
+  const shirt=isPlayer?fabric:mat([0x3b4a50,0x5b5146,0x4b5c59,0x59636a][index%4]);
+  // torso and tactical vest
+  const torso=mesh(g,new THREE.CapsuleGeometry(.39,.65,5,12),shirt,0,1.35,0);torso.scale.set(1,1.08,.72);
+  mesh(g,new THREE.BoxGeometry(.62,.62,.12),isPlayer?vest:fabric2,0,1.42,-.29);
+  // neck and head
+  cyl(g,0,1.98,0,.13,.14,.25,skin,12);
+  const head=mesh(g,new THREE.SphereGeometry(.255,20,16),skin,0,2.25,0);head.scale.set(.88,1.13,.92);
+  // hair/headgear and face visor/eyes
+  mesh(g,new THREE.SphereGeometry(.26,16,10,0,Math.PI*2,0,Math.PI*.55),isPlayer?fabric:mat(0x292c2d),0,2.37,0);
+  if(isPlayer){mesh(g,new THREE.BoxGeometry(.38,.11,.08),visor,0,2.28,-.22);box(g,0,1.72,-.36,.16,.42,.06,red);}
+  else{mesh(g,new THREE.SphereGeometry(.035,8,8),mat(0x161a1b),-.09,2.28,-.22);mesh(g,new THREE.SphereGeometry(.035,8,8),mat(0x161a1b),.09,2.28,-.22);}
+  // arms, elbows, hands
+  const arms=[];
+  for(const s of [-1,1]){const shoulder=[s*.43,1.65,0],elbow=[s*.58,1.05,.02],hand=[s*.55,.65,-.08];limb(g,shoulder,elbow,.16,.12,shirt);mesh(g,new THREE.SphereGeometry(.13,10,8),shirt,...elbow);limb(g,elbow,hand,.12,.085,fabric2);mesh(g,new THREE.SphereGeometry(.095,10,8),skin,...hand);arms.push({s,shoulder,elbow,hand});}
+  // legs with knees and boots
+  const legs=[];
+  for(const s of [-1,1]){const hip=[s*.19,.82,0],knee=[s*.22,.43,.03],ankle=[s*.23,.13,0];limb(g,hip,knee,.19,.14,fabric2);mesh(g,new THREE.SphereGeometry(.14,10,8),fabric2,...knee);limb(g,knee,ankle,.14,.09,fabric);mesh(g,new THREE.BoxGeometry(.22,.14,.38),boot,s*.23,.08,-.11);legs.push({hip,knee,ankle});}
+  // radio, belt, shoulder straps and ID patch
+  box(g,.36,1.4,.02,.13,.27,.16,darkMetal);box(g,-.2,1.07,-.34,.24,.13,.08,darkMetal);
+  box(g,isPlayer?.24:-.24,1.55,-.36,.18,.12,.035,red);
+  return {g,legs,arms,phase:index*1.7,x,z,isPlayer};
  }
- // Watchtower and antenna
- cylinder(island,-30,11,-20,1.1,1.5,13,mat(0x303c42),12);
- box(island,-30,18,-20,4,1.5,4,mat(0x202b33));
- const beacon=new THREE.PointLight(0xff3333,20,22);beacon.position.set(-30,20,-20);island.add(beacon);
- // player model
- const player=new THREE.Group();scene.add(player);
- const suit=mat(0x101820,.7,.15),skin=mat(0x98745d),trim=mat(0x9b2940,.45,.3);
- cylinder(player,0,1.05,0,.48,.38,1.25,suit,12);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),skin);head.position.y=1.95;head.castShadow=true;player.add(head);
- const hood=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12,0,Math.PI*2,0,Math.PI*.56),suit);hood.position.y=2.02;player.add(hood);
- box(player,0,1.05,-.39,.32,.55,.05,trim);
- for(const side of [-1,1]){cylinder(player,side*.2,.37,0,.14,.16,.72,suit,10);cylinder(player,side*.57,1.05,0,.13,.13,.85,suit,10)}
- player.position.set(0,4.7,19);
- // NPCs with simple autonomous patrols
- const npcs=[];
- function makeNpc(x,z,color,phase){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.8,4,8),mat(color));body.position.y=.8;g.add(body);const h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),skin);h.position.y=1.55;g.add(h);g.position.set(x,4.7,z);scene.add(g);npcs.push({g,x,z,phase});}
- makeNpc(-8,-4,0x697b87,0);makeNpc(8,-9,0x826c60,2);makeNpc(15,5,0x485c70,4);makeNpc(-18,2,0x6e7470,1);
- const markers=[
-  {name:'مبنى NEXUS الرئيسي',x:0,z:-15,desc:'المركز الذي تُدار منه اختبارات الذاكرة. الواجهة مغلقة، لكن الطابق السفلي مضاء.'},
-  {name:'وحدة السكن',x:-17,z:-4,desc:'غرف المشاركين. أحد الأبواب يحمل رقم 011.'},
-  {name:'المختبر العصبي',x:17,z:-8,desc:'أجهزة قياس الذاكرة. شاشة متروكة تعرض جلسة بتاريخ يسبق وصولك.'},
-  {name:'برج المراقبة',x:-30,z:-20,desc:'كاميرات الجزيرة تتجمع هنا. ضوء أحمر يومض كل سبع ثوانٍ.'},
-  {name:'منصة الهبوط',x:25,z:17,desc:'المروحية غير موجودة. آثار الإطارات حديثة رغم أن السجل يقول إنها لم تتحرك.'}
- ];
- let surveillance=false,near=null,drag=false,lastX=0,lastY=0,yaw=0,pitch=.28,moveX=0,moveY=0,camDist=9;
+ const player=makeHuman(0,20,true),npcs=[makeHuman(-8,-5,false,0),makeHuman(8,-10,false,1),makeHuman(16,5,false,2),makeHuman(-19,3,false,3)];
+ const markers=[{name:'مبنى NEXUS الرئيسي',x:0,z:-16,desc:'المركز الذي تُدار منه اختبارات الذاكرة. الطابق السفلي يعمل رغم انقطاع الطاقة.'},{name:'وحدة السكن',x:-18,z:-4,desc:'غرف المشاركين. باب الغرفة 011 مفتوح، وعلى الأرض بطاقة ممزقة.'},{name:'المختبر العصبي',x:18,z:-8,desc:'شاشة تعرض جلسة ذاكرة بتاريخ يسبق وصولك إلى الجزيرة.'},{name:'برج المراقبة',x:-31,z:-21,desc:'كل كاميرات الجزيرة متصلة هنا. الكاميرا 02 تتحرك وحدها.'},{name:'منصة الهبوط',x:27,z:17,desc:'المروحية اختفت، لكن آثارها حديثة.'}];
+ let surveillance=false,drag=false,lastX=0,lastY=0,yaw=0,pitch=.22,moveX=0,moveY=0,camDist=8.5;
  const hint=document.getElementById('islandHint'),toast=document.getElementById('islandToast'),mode=document.getElementById('islandMode');
- function showHint(t){hint.textContent=t;hint.classList.add('show');}
- function say(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3200)}
+ function showHint(t){hint.textContent=t;hint.classList.add('show')}function say(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3200)}
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  new ResizeObserver(resize).observe(canvas);resize();
- function setMove(e){const r=document.getElementById('joyBase').getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=r.width*.34,k=Math.min(1,max/(len||1));moveX=dx*k/max;moveY=dy*k/max;document.getElementById('joyKnob').style.transform='translate('+moveX*27+'px,'+moveY*27+'px)'}
- const joy=document.getElementById('joyBase');
- joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);setMove(e)});
- joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))setMove(e)});
- function stopJoy(){moveX=moveY=0;document.getElementById('joyKnob').style.transform='translate(0,0)'}
- joy.addEventListener('pointerup',stopJoy);joy.addEventListener('pointercancel',stopJoy);
- canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.1,Math.min(.8,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});
- canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
- window.addEventListener('keydown',e=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){keys.add(e.key.toLowerCase());}});
- window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));const keys=new Set();
- function interact(){
-  if(surveillance){surveillance=false;mode.textContent='استكشاف الجزيرة';say('تم إغلاق شاشة المراقبة.');return}
-  let best=null,dist=999;
-  for(const m of markers){const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<dist){dist=d;best=m}}
-  if(best&&dist<8){say(best.name+' — '+best.desc);showHint('اكتشاف ميداني: '+best.name);window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:best.name}));}
-  else say('لا يوجد شيء قريب يمكن فحصه. اقترب من مبنى أو نقطة مضاءة.');
- }
- document.getElementById('islandInteract').addEventListener('click',interact);
- document.getElementById('islandCam').addEventListener('click',()=>{surveillance=!surveillance;mode.textContent=surveillance?'كاميرا المراقبة — CAM 02':'استكشاف الجزيرة';say(surveillance?'تم الاتصال بكاميرات الجزيرة. راقب التحركات حول المنشأة.':'تم الرجوع إلى منظور اللاعب.');});
- document.getElementById('islandExit').addEventListener('click',()=>{document.querySelector('[data-view="case"]').click()});
- let t=0;
- function animate(){
-  requestAnimationFrame(animate);t+=.016;
-  const forward=(keys.has('w')||keys.has('arrowup')?-1:0)+(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
-  const side=(keys.has('d')||keys.has('arrowright')?1:0)+(keys.has('a')||keys.has('arrowleft')?-1:0)+moveX;
-  if(!surveillance){const len=Math.hypot(forward,side);if(len>.08){const f=forward/len,s=side/len;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*.105,dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*.105;player.position.x+=dx;player.position.z+=dz;player.rotation.y=Math.atan2(dx,dz);player.position.x=THREE.MathUtils.clamp(player.position.x,-39,39);player.position.z=THREE.MathUtils.clamp(player.position.z,-39,39);}}
-  npcs.forEach(n=>{n.g.position.x=n.x+Math.sin(t*.35+n.phase)*1.8;n.g.position.z=n.z+Math.cos(t*.3+n.phase)*1.5;n.g.rotation.y=Math.sin(t*.35+n.phase)});
-  if(surveillance){camera.position.lerp(new THREE.Vector3(3,30,35),.035);camera.lookAt(0,4,-7);}
-  else{const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*camDist*Math.cos(pitch),player.position.y+2+camDist*Math.sin(pitch),player.position.z+Math.cos(yaw)*camDist*Math.cos(pitch));camera.position.lerp(target,.12);camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);}
-  water.position.z=Math.sin(t*.18)*.5;
+ const joy=document.getElementById('joyBase'),knob=document.getElementById('joyKnob');
+ function setMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=r.width*.34,k=Math.min(1,max/(len||1));moveX=dx*k/max;moveY=dy*k/max;knob.style.transform='translate('+moveX*27+'px,'+moveY*27+'px)'}
+ joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);setMove(e)});joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))setMove(e)});
+ function stopJoy(){moveX=moveY=0;knob.style.transform='translate(0,0)'}joy.addEventListener('pointerup',stopJoy);joy.addEventListener('pointercancel',stopJoy);
+ canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.004,-.12,.72);lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+ const keys=new Set();window.addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+ function interact(){if(surveillance){surveillance=false;mode.textContent='استكشاف الجزيرة';say('تم إغلاق شاشة المراقبة.');return}let best=null,dist=999;for(const m of markers){const d=Math.hypot(player.g.position.x-m.x,player.g.position.z-m.z);if(d<dist){dist=d;best=m}}if(best&&dist<9){say(best.name+' — '+best.desc);showHint('اكتشاف ميداني: '+best.name);window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:best.name}))}else say('اقترب من مبنى أو نقطة مضاءة لفحصها.')}
+ document.getElementById('islandInteract').addEventListener('click',interact);document.getElementById('islandCam').addEventListener('click',()=>{surveillance=!surveillance;mode.textContent=surveillance?'كاميرا المراقبة — CAM 02':'استكشاف الجزيرة';say(surveillance?'تم الاتصال بكاميرات الجزيرة.':'تم الرجوع إلى منظور اللاعب.')});document.getElementById('islandExit').addEventListener('click',()=>document.querySelector('[data-view="case"]').click());
+ let t=0,last=performance.now();
+ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
+  const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
+  const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+moveX;
+  if(!surveillance){const len=Math.hypot(forward,side);if(len>.08){const f=forward/len,s=side/len,speed=5.1*dt;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed;player.g.position.x=THREE.MathUtils.clamp(player.g.position.x+dx,-43,43);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z+dz,-43,43);player.g.rotation.y=Math.atan2(dx,-dz);player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,len)*.42;l.gait=swing;});}}
+  player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,Math.hypot(forward,side))*.34;l.knee[2]=swing*.4;});
+  npcs.forEach((n,i)=>{const ox=Math.sin(t*.32+n.phase)*2.1,oz=Math.cos(t*.29+n.phase)*1.7;n.g.position.x=n.x+ox;n.g.position.z=n.z+oz;n.g.rotation.y=Math.atan2(Math.cos(t*.32+n.phase),Math.sin(t*.29+n.phase));});
+  if(surveillance){camera.position.lerp(new THREE.Vector3(4,34,39),.035);camera.lookAt(0,7,-9)}else{const target=new THREE.Vector3(player.g.position.x+Math.sin(yaw)*camDist*Math.cos(pitch),player.g.position.y+2.5+camDist*Math.sin(pitch),player.g.position.z+Math.cos(yaw)*camDist*Math.cos(pitch));camera.position.lerp(target,.14);camera.lookAt(player.g.position.x,player.g.position.y+1.3,player.g.position.z)}
   renderer.render(scene,camera);
  }
- animate();
- showHint('أنت المرشح 017. تحرّك حول الجزيرة وافحص المواقع المضيئة. اسحب الشاشة لتدوير الكاميرا.');
+ requestAnimationFrame(animate);showHint('أنت المرشح 017. حرّك العصا للأمام والخلف، واسحب الشاشة لتدوير الكاميرا. افحص المواقع المهمة.');
 }
