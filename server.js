@@ -86,7 +86,7 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
 
     const ai = new GoogleGenAI({ apiKey: key });
     const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
       contents: `حالة اللعبة الحالية (بيانات موثوقة، لا تناقضها):\n${JSON.stringify(compactState)}\n\nقرار اللاعب الحالي: ${action}\n\nتابع من اللحظة السابقة ونفّذ القرار أو وضح تعذره. أعد JSON بالمخطط المطلوب.`,
       config: { systemInstruction, responseMimeType: 'application/json', temperature: 0.85, maxOutputTokens: 1400 }
     });
