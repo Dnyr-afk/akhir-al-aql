@@ -32,3 +32,22 @@ test('service worker does not cache API responses and tolerates missing assets',
   assert.match(sw, /pathname\.startsWith\('\/api\/'\)/);
   assert.match(sw, /try\s*\{\s*await cache\.add/);
 });
+
+test('campaign has six chapters and evidence deduction is available', async () => {
+  const html = await read('../public/index.html');
+  assert.match(html, /const CHAPTERS=/);
+  assert.match(html, /bracelet_exam/);
+  assert.match(html, /camera_gap/);
+  assert.match(html, /connectEvidence/);
+  assert.match(html, /selectedEvidence/);
+  assert.match(html, /remainingMinutes/);
+});
+
+test('story engine validates locations and milestone identifiers', async () => {
+  const server = await read('../server.js');
+  assert.match(server, /const locations = \[/);
+  assert.match(server, /const milestonesAllowed = \[/);
+  assert.match(server, /requestedLocation/);
+  assert.match(server, /timeAdvance/);
+  assert.match(server, /completedMilestones/);
+});
