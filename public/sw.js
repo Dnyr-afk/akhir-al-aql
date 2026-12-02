@@ -1,4 +1,4 @@
-const CACHE = 'akhir-aql-shell-v5';
+const CACHE = 'akhir-aql-shell-v6';
 const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', event => {
