@@ -95,7 +95,7 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
       knownEvidence: Array.isArray(state.evidence) ? state.evidence.filter(x => typeof x === 'string').slice(-20).map(x => asString(x, 180)) : [],
       playerMemory: Array.isArray(state.memory) ? state.memory.slice(-12).map(x => asString(x, 300)) : [],
       secretContinuity: Array.isArray(state.hidden) ? state.hidden.slice(-8).map(x => asString(x, 500)) : [],
-      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-10).map(x => asString(x, 260)) : [],\n      completedMilestones: Array.isArray(state.milestones) ? state.milestones.filter(x => milestonesAllowed.includes(x)) : []
+      recentEvents: Array.isArray(state.recent) ? state.recent.slice(-10).map(x => asString(x, 260)) : [],\n      completedMilestones: Array.isArray(state.milestones) ? state.milestones.filter(x => milestonesAllowed.includes(x)) : [],\n      campaignChapter: Math.min(6, 1 + (Array.isArray(state.milestones) ? state.milestones.filter(x => milestonesAllowed.includes(x)).length : 0))
     };
 
     const ai = new GoogleGenAI({ apiKey: key });
