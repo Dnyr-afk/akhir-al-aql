@@ -126,14 +126,19 @@ if(root){
  const keys=new Set();window.addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 
  // NEXUS interior: a complete playable investigation wing with physical clue objects.
- let insideFacility=false, savedOutside=null, cluesFound=new Set();
+ const FIELD_SAVE='nexus-field-save-v2';
+ let fieldSave={clues:[],archive:false,core:false,relationships:[0,0,0,0],talked:[]};
+ try{fieldSave={...fieldSave,...JSON.parse(localStorage.getItem(FIELD_SAVE)||'{}')}}catch{}
+ let insideFacility=false, savedOutside=null, cluesFound=new Set(fieldSave.clues||[]);
+ const relationships=Array.isArray(fieldSave.relationships)?fieldSave.relationships:[0,0,0,0],talked=new Set(fieldSave.talked||[]);
+ function persistField(){fieldSave={...fieldSave,clues:[...cluesFound],relationships,talked:[...talked]};try{localStorage.setItem(FIELD_SAVE,JSON.stringify(fieldSave))}catch{}}
  const interior=new THREE.Group();scene.add(interior);interior.visible=false;
  const interiorMat={floor:mat(0x303b42,.88),wall:mat(0x657078,.82),dark:mat(0x151f27,.5,.28),panel:mat(0x182832,.45,.25),light:mat(0x9bd8df,.28,.15),amber:mat(0xd39a54,.3,.2)};
  function ibox(x,y,z,w,h,d,m){return mesh(interior,new THREE.BoxGeometry(w,h,d),m,x,y,z)}
- ibox(0,-.22,0,30,.4,30,interiorMat.floor);
+ ibox(4.5,-.22,0,39,.4,30,interiorMat.floor);
  // sealed room walls, ceiling ribs, observation glass and a real entrance frame
- ibox(0,3,-15,30,6,.5,interiorMat.wall);ibox(-15,3,0,.5,6,30,interiorMat.wall);ibox(15,3,0,.5,6,30,interiorMat.wall);
- ibox(-7.5,3,15,15,6,.5,interiorMat.wall);ibox(7.5,3,15,15,6,.5,interiorMat.wall);
+ ibox(0,3,-15,30,6,.5,interiorMat.wall);ibox(-15,3,0,.5,6,30,interiorMat.wall);ibox(15,3,-9,.5,6,12,interiorMat.wall);ibox(15,3,9,.5,6,12,interiorMat.wall);ibox(24,3,0,.5,6,30,interiorMat.wall);
+ ibox(-7.5,3,15,15,6,.5,interiorMat.wall);ibox(7.5,3,15,15,6,.5,interiorMat.wall);ibox(4.5,3,-15,39,6,.5,interiorMat.wall);
  ibox(0,6.15,0,30,.3,30,interiorMat.dark);
  for(let z=-11;z<=11;z+=5){ibox(0,5.92,z,29,.16,.22,interiorMat.dark);}
  // observation window, red emergency strips and overhead cold lights
@@ -154,22 +159,39 @@ if(root){
  ];
  for(const c of interiorClues){ibox(c.x,.18,c.z,1.15,.36,1.15,interiorMat.dark);const orb=mesh(interior,new THREE.IcosahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:0x75d7e4,emissive:0x1b8293,emissiveIntensity:1.8}),c.x,.75,c.z);orb.userData.clue=c.id;const beam=mesh(interior,new THREE.CylinderGeometry(.025,.025,1.2,8),interiorMat.light,c.x,.95,c.z);beam.material=beam.material.clone();beam.material.transparent=true;beam.material.opacity=.25;}
  const doorGlow=mesh(interior,new THREE.BoxGeometry(3,.12,.12),interiorMat.amber,0,2.5,14.55);
+ const archiveDoor=ibox(15,2.7,0,.3,5.3,3.8,interiorMat.dark);
+ ibox(19.5,-.02,0,9,.22,30,interiorMat.floor);ibox(19.5,3,-15,9,6,.5,interiorMat.wall);ibox(19.5,3,15,9,6,.5,interiorMat.wall);ibox(24,3,0,.5,6,30,interiorMat.wall);ibox(19.5,6.1,0,9,.3,30,interiorMat.dark);
+ ibox(19.5,.65,-7,5,1.3,2,interiorMat.panel);ibox(19.5,1.4,-7,4.8,.16,1.8,interiorMat.dark);
+ const core=mesh(interior,new THREE.OctahedronGeometry(.9,2),new THREE.MeshStandardMaterial({color:0x71d8e8,emissive:0x147c94,emissiveIntensity:2.2,metalness:.45,roughness:.22}),19.5,2.6,7);
+ const coreLight=new THREE.PointLight(0x36c6e2,2.4,12);coreLight.position.set(19.5,3,7);interior.add(coreLight);
  const statusPanel=document.createElement('div');statusPanel.style.cssText='position:absolute;right:12px;bottom:130px;z-index:4;background:#07131de8;border:1px solid #8bc4cf66;border-radius:9px;padding:8px 11px;color:#e9f4f6;font:12px/1.7 sans-serif;min-width:130px;pointer-events:none';
- statusPanel.innerHTML='<b style="color:#8bd1dc">NEXUS // FIELD LOG</b><div id="nexusClueCount">الأدلة الداخلية: 0/3</div><div id="nexusStamina">القدرة: 100%</div>';root.appendChild(statusPanel);
- function updateFieldLog(){const c=statusPanel.querySelector('#nexusClueCount');if(c)c.textContent='الأدلة الداخلية: '+cluesFound.size+'/3';}
- function enterFacility(){if(insideFacility)return;savedOutside=player.g.position.clone();insideFacility=true;island.visible=false;interior.visible=true;npcs.forEach(n=>n.g.visible=false);player.g.position.set(0,0,11);player.g.rotation.y=Math.PI;surveillance=false;mode.textContent='داخل منشأة NEXUS';yaw=0;pitch=.12;camDist=7;showHint('المنشأة مغلقة خلفك. افحص الأجسام المضيئة الثلاثة واجمع الأدلة قبل الخروج.');say('تم الدخول إلى جناح الأبحاث — لا يوجد اتصال خارجي.');}
+ statusPanel.innerHTML='<b style="color:#8bd1dc">NEXUS // FIELD LOG</b><div id="nexusClueCount">الأدلة الداخلية: '+cluesFound.size+'/3</div><div id="nexusArchiveState">الأرشيف: مغلق</div><div id="nexusStamina">القدرة: 100%</div>';root.appendChild(statusPanel);
+ const dialogue=document.createElement('div');dialogue.style.cssText='position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,390px);background:#08131bf2;border:1px solid #8bd1dc88;border-radius:14px;padding:14px;color:#edf5f7;box-shadow:0 12px 45px #000b;display:none;font:13px/1.7 sans-serif';
+ dialogue.innerHTML='<div id="nexusTalkName" style="font-weight:800;color:#8bd1dc;margin-bottom:5px"></div><div id="nexusTalkText" style="min-height:60px;margin-bottom:10px"></div><div id="nexusTalkChoices" style="display:grid;gap:7px"></div><button id="nexusTalkClose" style="margin-top:9px;width:100%;padding:9px;background:#263746;color:white;border:1px solid #ffffff33;border-radius:8px">إنهاء الحديث</button>';root.appendChild(dialogue);
+ const characterNames=['ميرا','آدم 011','ليلى','رائد'];
+ const characterIntel=['رأيتك في غرفة المراقبة قبل وصولك. كانوا يعرضون تسجيلًا لك من العام الماضي.','الممر الشرقي لا يفتح إلا بثلاثة أدلة. لا تلمس النواة قبل أن تعرف من أعاد تشغيلها.','الملف الطبي يقول إن ذاكرتك حُذفت، لكن توقيع الموافقة يحمل خط يدك.','الدكتور نادر لم يغادر الجزيرة. صوته يأتي من غرفة الأرشيف رغم أن المكان مسجل كمهجور.'];
+ function openDialogue(index){const name=characterNames[index],trust=relationships[index]||0,already=talked.has(index);dialogue.style.display='block';dialogue.querySelector('#nexusTalkName').textContent=name+' // مستوى الثقة '+trust;dialogue.querySelector('#nexusTalkText').textContent=already?'الشخصية تتذكّر حديثكما السابق. اختر كيف ستتابع التحقيق.':'تتوقف الشخصية عن الحركة وتنظر إليك بحذر. طريقة حديثك ستؤثر في مستوى الثقة.';const choices=dialogue.querySelector('#nexusTalkChoices');choices.innerHTML='';
+  const options=[['اسأل بهدوء عن المرشح 016',()=>{relationships[index]=Math.min(5,trust+1);talked.add(index);return 'المرشح 016 لم يغادر الجزيرة كما أعلنوا. اسمه ما زال في سجل الإخلاء.'}],['واجهه بتناقضات السجلات',()=>{relationships[index]=Math.max(-3,trust-1);talked.add(index);return index===3?'لا تذكر اسم نادر أمام الكاميرات.':'من أين حصلت على هذه المعلومات؟ لا أحد يفترض أن يرى السجل.'}],['اعرض الأدلة التي جمعتها',()=>{if(!cluesFound.size)return 'ليس لديك دليل مادي بعد. افحص الأشياء المضيئة داخل المنشأة أولًا.';relationships[index]=Math.min(5,trust+2);talked.add(index);return characterIntel[index];}]];
+  options.forEach(([label,action],n)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:10px;text-align:right;background:#152635;color:#edf5f7;border:1px solid #8bd1dc55;border-radius:8px';b.onclick=()=>{const response=action();dialogue.querySelector('#nexusTalkText').textContent=response;dialogue.querySelector('#nexusTalkName').textContent=name+' // مستوى الثقة '+relationships[index];persistField();if(n===2&&cluesFound.size)window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:'إفادة '+name+': '+response}));};choices.appendChild(b);});
+ }
+ dialogue.querySelector('#nexusTalkClose').onclick=()=>dialogue.style.display='none';
+ function updateArchiveDoor(){const unlocked=cluesFound.size>=3;archiveDoor.visible=!unlocked;const n=statusPanel.querySelector('#nexusArchiveState');if(n)n.textContent=unlocked?'الأرشيف: مفتوح':'الأرشيف: مغلق';}
+ function updateFieldLog(){const c=statusPanel.querySelector('#nexusClueCount');if(c)c.textContent='الأدلة الداخلية: '+cluesFound.size+'/3';persistField();updateArchiveDoor();}
+ function enterFacility(){if(insideFacility)return;updateFieldLog();savedOutside=player.g.position.clone();insideFacility=true;island.visible=false;interior.visible=true;npcs.forEach(n=>n.g.visible=false);player.g.position.set(0,0,11);player.g.rotation.y=Math.PI;surveillance=false;mode.textContent='داخل منشأة NEXUS';yaw=0;pitch=.12;camDist=7;showHint('المنشأة مغلقة خلفك. افحص الأجسام المضيئة الثلاثة واجمع الأدلة قبل الخروج.');say('تم الدخول إلى جناح الأبحاث — لا يوجد اتصال خارجي.');}
  function leaveFacility(){insideFacility=false;interior.visible=false;island.visible=true;npcs.forEach(n=>n.g.visible=true);player.g.position.copy(savedOutside||new THREE.Vector3(0,7.55,-5));mode.textContent='استكشاف الجزيرة';showHint('عدت إلى الجزيرة. الأدلة التي جمعتها محفوظة في سجل الميدان.');say('تم الخروج من جناح الأبحاث.');}
 
  function interact(){unlockAudio();if(surveillance){surveillance=false;mode.textContent=insideFacility?'داخل منشأة NEXUS':'استكشاف الجزيرة';say('تم إغلاق شاشة المراقبة.');return}
   if(insideFacility){
    const dDoor=Math.hypot(player.g.position.x,player.g.position.z-13.8);
    if(dDoor<4){leaveFacility();return}
+   if(player.g.position.x>13.3&&Math.abs(player.g.position.z)<3.8){if(cluesFound.size<3){say('باب الأرشيف مغلق. تحتاج إلى الأدلة الثلاثة المسجلة في ملف الميدان.');return}fieldSave.archive=true;persistField();say('تم فتح جناح الأرشيف. افحص النواة المضيئة في نهاية الممر.');return}
+   if(Math.hypot(player.g.position.x-19.5,player.g.position.z-7)<3.4){if(!fieldSave.archive){say('النواة محمية. افتح باب الأرشيف أولًا.');return}if(!fieldSave.core){fieldSave.core=true;persistField();const finalClue='سجل النواة: المرشح 017 هو من طلب إعادة التجربة، لكن ذاكرته لا تتذكر الموافقة.';window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:finalClue}));say('تم استخراج سجل النواة. ظهر دليل حاسم في ملف القضية.');voiceLine('تم فتح سجل النواة.');}else say('تم استخراج سجل النواة بالفعل.');return}
    let clue=null,dist=999;for(const c of interiorClues){const d=Math.hypot(player.g.position.x-c.x,player.g.position.z-c.z);if(d<dist){dist=d;clue=c}}
    if(clue&&dist<3.8){if(cluesFound.has(clue.id)){say('تم فحص هذا الدليل مسبقًا: '+clue.name);return}cluesFound.add(clue.id);updateFieldLog();say('دليل جديد: '+clue.name+' — '+clue.desc);showHint('تم تسجيل الدليل في ملف القضية. '+cluesFound.size+'/3');window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:clue.name+' — '+clue.desc}));voiceLine('تم العثور على دليل جديد.');return}
    say('افحص الأجهزة والأجسام المضيئة. باب الخروج خلفك عند المدخل.');return;
   }
   let closest=-1,npcDistance=999;npcs.forEach((n,i)=>{const d=Math.hypot(player.g.position.x-n.g.position.x,player.g.position.z-n.g.position.z);if(d<npcDistance){npcDistance=d;closest=i}});
-  if(closest>=0&&npcDistance<4.8){const lines=npcLines[closest],line=lines[Math.floor(Math.random()*lines.length)];say(['ميرا','آدم 011','ليلى','رائد'][closest]+': «'+line+'»');voiceLine(line);return}
+  if(closest>=0&&npcDistance<4.8){openDialogue(closest);return}
   let best=null,dist=999;for(const m of markers){const d=Math.hypot(player.g.position.x-m.x,player.g.position.z-m.z);if(d<dist){dist=d;best=m}}
   if(best&&dist<9){if(best.name==='مبنى NEXUS الرئيسي'){enterFacility();window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:'دخل اللاعب منشأة NEXUS'}));return}say(best.name+' — '+best.desc);showHint('اكتشاف ميداني: '+best.name);window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:best.name}))}else say('اقترب من مبنى أو شخصية أو نقطة مضاءة لفحصها.');
  }
@@ -178,9 +200,9 @@ if(root){
  function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
   const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
   const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+moveX;
-  if(!surveillance){const len=Math.hypot(forward,side);if(len<=.08)stamina=Math.min(100,stamina+14*dt);if(len>.08){const f=forward/len,s=side/len,speed=(sprintHeld&&stamina>0?8:5.1)*dt; if(sprintHeld)stamina=Math.max(0,stamina-22*dt);const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed;player.g.position.x=THREE.MathUtils.clamp(player.g.position.x+dx,insideFacility?-13.8:-43,insideFacility?13.8:43);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z+dz,insideFacility?-13.8:-43,insideFacility?13.8:43);player.g.rotation.y=Math.atan2(dx,-dz);player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,len)*.42;l.gait=swing;});}}
+  if(!surveillance){const len=Math.hypot(forward,side);if(len<=.08)stamina=Math.min(100,stamina+14*dt);if(len>.08){const f=forward/len,s=side/len,speed=(sprintHeld&&stamina>0?8:5.1)*dt; if(sprintHeld)stamina=Math.max(0,stamina-22*dt);const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed;player.g.position.x=THREE.MathUtils.clamp(player.g.position.x+dx,insideFacility?-13.8:-43,insideFacility?22:43);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z+dz,insideFacility?-13.8:-43,insideFacility?13.8:43);player.g.rotation.y=Math.atan2(dx,-dz);player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,len)*.42;l.gait=swing;});}}
   const staminaLabel=statusPanel.querySelector('#nexusStamina');if(staminaLabel)staminaLabel.textContent='القدرة: '+Math.round(stamina)+'%';
-  if(insideFacility){interiorClues.forEach(c=>{const obj=interior.children.find(o=>o.userData&&o.userData.clue===c.id);if(obj)obj.rotation.y+=dt*.8;});}
+  if(insideFacility){interiorClues.forEach(c=>{const obj=interior.children.find(o=>o.userData&&o.userData.clue===c.id);if(obj)obj.rotation.y+=dt*.8;});core.rotation.y+=dt*.55;core.position.y=2.6+Math.sin(t*1.8)*.18;coreLight.intensity=2+Math.sin(t*2.4)*.45;}
   player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,Math.hypot(forward,side))*.34;l.knee[2]=swing*.4;});
   npcs.forEach((n,i)=>{const schedule=(Math.floor(t/38)+i)%3,phase=t*.22+n.phase,targets=[[-8,-5],[8,-10],[16,5],[-19,3]],work=[[-2,-11],[4,-8],[11,2],[-25,-12]],rest=[[-14,8],[12,-1],[18,12],[-12,-2]],dest=schedule===0?targets[i]:schedule===1?work[i]:rest[i],dx=dest[0]-n.g.position.x,dz=dest[1]-n.g.position.z,step=Math.min(1,dt*.28);n.g.position.x+=dx*step+Math.sin(phase)*.006;n.g.position.z+=dz*step+Math.cos(phase)*.006;if(Math.abs(dx)+Math.abs(dz)>.2)n.g.rotation.y=Math.atan2(dx,-dz);});
   if(audioReady&&voiceEnabled&&now>nextAmbientVoice){const near=npcs.map((n,i)=>({n,i,d:Math.hypot(player.g.position.x-n.g.position.x,player.g.position.z-n.g.position.z)})).filter(v=>v.d<12).sort((a,b)=>a.d-b.d)[0];if(near){const lines=npcLines[near.i];voiceLine(lines[Math.floor(Math.random()*lines.length)]);nextAmbientVoice=now+18000+Math.random()*12000;}}
