@@ -11,6 +11,7 @@
 <header><h1>العقل الأخير</h1><div class="meters"><div class="m"><b>الشك</b><span class="bar"><i id="bs"></i></span></div><div class="m"><b>الخطة</b><span class="bar"><i id="bp"></i></span></div></div><span id="turn">الجولة 1</span></header>
 <main id="log" aria-live="polite"></main><section id="side"><div class="tabs"><button data-t="ch">الشخصيات</button><button data-t="ev">الأدلة</button><button data-t="mm">ذاكرتك</button></div><div id="pane"></div></section>
 <form id="f"><textarea id="in" placeholder="اكتب قرارك بحرية…" required maxlength="1200"></textarea><button class="go" id="send">نفّذ</button></form>
+<script src="/app-config.js"></script>
 <script>
 const CAST=[['المفتش كامل','محقق شديد الذكاء'],['سلمى','زميلة مقرّبة'],['يوسف','فني أمن الشبكات'],['هالة','مديرة القسم']];
 const KEY='akhir-aql-gemini-v1';const API_BASE_URL=(window.APP_CONFIG?.API_BASE_URL||'').replace(/\\/+$/,'');let S=null,busy=false,tab=null;const $=id=>document.getElementById(id);
