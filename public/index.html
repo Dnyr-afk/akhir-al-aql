@@ -20,13 +20,33 @@ button,textarea{font:inherit}button{cursor:pointer}.app{max-width:1100px;margin:
 .modal{position:fixed;inset:0;background:#000b;display:none;align-items:end;justify-content:center;z-index:20;padding:12px}.modal.open{display:flex}.modalBox{width:min(600px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:85dvh;overflow:auto}.modalBox h2{margin:0 0 6px}.modalBox p{color:#bac4d1;font-size:.85rem}.modalActions{display:flex;gap:8px;flex-wrap:wrap}.secondary{background:#263244}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#273444;padding:9px 14px;border-radius:9px;font-size:.78rem;z-index:30;display:none}
 #intro{position:fixed;inset:0;z-index:50;display:flex;justify-content:end;padding:24px;background:linear-gradient(0deg,#080b11 8%,#080b1190 60%,#080b1160),url("https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=1600&q=85") center/cover;overflow:auto}#intro .introInner{max-width:700px;margin:auto 0 3vh}#intro .brandLine{color:var(--gold);letter-spacing:4px;font-size:.7rem;direction:ltr;text-align:right}#intro h1{font-size:clamp(2.2rem,9vw,4.5rem);margin:0;color:#f1f2f4;line-height:1.2}#intro h1 b{color:var(--red)}#intro p{color:#c7ced8;max-width:560px;line-height:2}#intro .primary{padding:12px 25px}#intro .continue{margin-right:8px}.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:600px;margin:14px 0}.guide div{border:1px solid #ffffff28;background:#090d16b8;border-radius:9px;padding:8px 10px;color:#dce3eb;font-size:.72rem;line-height:1.6}.guide b{color:var(--gold);display:block;font-size:.78rem}
 @media(min-width:760px){.app{padding:0 22px 25px}.hero{min-height:300px}.grid{grid-template-columns:repeat(4,1fr)}.mapGrid{grid-template-columns:repeat(3,1fr)}.peopleGrid{grid-template-columns:repeat(4,1fr)}.evidenceGrid{grid-template-columns:repeat(3,1fr)}.sceneImage{height:230px}.modal{align-items:center}}
+
+/* 3D island exploration */
+#view-island{position:relative}
+.island-shell{position:relative;height:min(76vh,720px);min-height:500px;border:1px solid #344657;border-radius:15px;overflow:hidden;background:#07121b;isolation:isolate}
+#islandCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.island-topline{position:absolute;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.island-badge{background:#08131bdc;border:1px solid #8d9eae45;border-radius:9px;padding:8px 11px;font-size:.72rem;color:#e8edf2;backdrop-filter:blur(8px)}
+.island-badge b{display:block;color:#d7b77b;font-size:.8rem;margin-bottom:2px}
+.island-actions{position:absolute;left:12px;top:12px;display:flex;gap:7px}
+.island-actions button,.island-bottom button{background:#101c28e8;border:1px solid #8d9eae65;color:#f0f3f7;border-radius:9px;padding:9px 12px;font-size:.72rem;backdrop-filter:blur(8px)}
+.island-bottom{position:absolute;bottom:12px;right:12px;left:12px;display:flex;align-items:end;justify-content:space-between;gap:10px;pointer-events:none}
+.island-bottom>*{pointer-events:auto}
+#islandHint{max-width:min(440px,60%);background:#08131bdc;border:1px solid #8d9eae45;border-radius:9px;padding:9px 12px;font-size:.72rem;line-height:1.7;color:#e5eaf0;opacity:0;transition:opacity .2s}
+#islandHint.show{opacity:1}
+#islandToast{position:absolute;top:70px;left:50%;transform:translateX(-50%);max-width:85%;background:#101d2aee;border:1px solid #c7a66a88;border-radius:10px;padding:10px 14px;font-size:.76rem;line-height:1.7;text-align:center;color:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
+#islandToast.show{opacity:1}
+#joyBase{width:112px;height:112px;border:1px solid #d8e2ec66;border-radius:50%;background:#07121b88;position:relative;touch-action:none;display:grid;place-items:center}
+#joyKnob{width:42px;height:42px;border-radius:50%;background:#d4dce4c9;border:2px solid #fff8;box-shadow:0 3px 14px #0008;transform:translate(0,0)}
+.island-controls{display:flex;gap:7px;align-items:center}
+@media(max-width:600px){.island-shell{height:68vh;min-height:470px}.island-bottom{align-items:end}.island-actions button{padding:8px;font-size:.65rem}#joyBase{width:96px;height:96px}#islandHint{font-size:.65rem;max-width:55%}}
 </style></head>
 <body>
 <div id="intro"><div class="introInner"><div class="brandLine">NEXUS RESEARCH DIVISION // 2039</div><h1>العقل <b>الأخير</b></h1><p>هناك منشأة لا تظهر على أي خريطة. سبعة عشر شخصًا دخلوا إليها، لكن السجلات تقول إن ستة عشر فقط وصلوا. أنت المرشح 017. لا تتذكر اسمك القديم… وشخص ما في الداخل يتذكرك جيدًا.</p><p>اكتشف الحقيقة. اجمع الأدلة. لا تمنح ثقتك بسهولة. كل قرار يترك أثرًا.</p><div class="guide"><div><b>01 — اتخذ قرارك</b>اكتب أي فعل في خانة القرار؛ لا توجد قائمة اختيارات مغلقة.</div><div><b>02 — استكشف</b>افتح الخريطة وانتقل بين المناطق عندما تتوفر الأدلة.</div><div><b>03 — حقق</b>استجوب الشخصيات وافحص الأشياء واجمع أدلة جديدة.</div><div><b>04 — اربط الأدلة</b>اختر دليلين من ملف القضية واطلب اختبار فرضيتك.</div></div><button class="primary" id="newGame">ابدأ التحقيق</button><button class="primary secondary continue" id="resumeGame">استكمال</button></div></div>
 <div class="app">
 <header class="top"><div class="brand"><div class="sigil"><span>ع</span></div><div><h1>العقل الأخير</h1><small>THE LAST MIND / NEXUS</small></div></div><div class="status"><span class="live" id="connectionStatus">جارٍ فحص السيرفر</span><span id="clock">اليوم 01 • 02:14</span><button class="smallBtn" id="restartBtn">إعادة</button></div></header>
 <section class="metrics"><div class="metric"><label>مستوى الاشتباه</label><strong id="suspicionVal">12%</strong><div class="track"><i id="suspicionBar"></i></div></div><div class="metric"><label>التقدم نحو الحقيقة</label><strong id="progressVal">0%</strong><div class="track green"><i id="progressBar"></i></div></div><div class="metric"><label>الوقت المتبقي</label><strong id="timeVal">06:46</strong><div class="track"><i id="timeBar" style="width:85%"></i></div></div></section>
-<nav class="nav"><button class="active" data-view="case">المشهد الحالي</button><button data-view="map">المنشأة</button><button data-view="people">الشخصيات</button><button data-view="evidence">ملف القضية</button></nav>
+<nav class="nav"><button class="active" data-view="case">المشهد الحالي</button><button data-view="map">المنشأة</button><button data-view="people">الشخصيات</button><button data-view="evidence">ملف القضية</button><button data-view="island">استكشاف الجزيرة 3D</button></nav>
 <main>
 <section class="view active" id="view-case">
 <div class="hero"><div class="heroContent"><div class="eyebrow">ملف سري // القضية 017-N</div><h2>الاستيقاظ للمرة الثانية</h2><p>منشأة NEXUS — الطابق السفلي — 02:14 فجرًا</p></div></div>
@@ -39,10 +59,10 @@ button,textarea{font:inherit}button{cursor:pointer}.app{max-width:1100px;margin:
 <section class="view" id="view-map"><div class="sectionTitle"><h3>خريطة المنشأة</h3><span>بعض المناطق تحتاج تصريحًا أو دليلًا</span></div><div class="mapGrid" id="mapGrid"></div></section>
 <section class="view" id="view-people"><div class="sectionTitle"><h3>ملفات الأشخاص</h3><span>لا تثق بالملف الرسمي وحده</span></div><div class="peopleGrid" id="peopleGrid"></div></section>
 <section class="view" id="view-evidence"><div class="sectionTitle"><h3>الأدلة المكتشفة</h3><span id="evidenceCount">0 أدلة</span></div><div class="evidenceGrid" id="evidenceGrid"></div><p class="hint">اختر دليلين ثم اضغط «ربط الأدلة» لاختبار فرضية منطقية.</p><button class="smallBtn" id="connectEvidence" disabled>ربط الأدلة المحددة (0/2)</button><div class="sectionTitle"><h3>ذاكرة التحقيق</h3><span>ملخص ما تعرفه حتى الآن</span></div><div id="memoryList"></div></section>
-</main>
+<section class="view" id="view-island"><div class="sectionTitle"><h3>جزيرة الاختبارات — NEXUS</h3><span>منظور الشخص الثالث • نموذج أولي ثلاثي الأبعاد</span></div><div class="island-shell" id="islandRoot"><canvas id="islandCanvas" aria-label="مشهد ثلاثي الأبعاد لجزيرة NEXUS"></canvas><div class="island-topline"><div class="island-badge"><b>المرشح 017</b><span id="islandMode">استكشاف الجزيرة</span></div><div class="island-badge">المهمة: اكتشف ما تخفيه المنشأة</div></div><div class="island-actions"><button id="islandCam">◉ كاميرات المراقبة</button><button id="islandExit">العودة للقصة</button></div><div id="islandToast"></div><div class="island-bottom"><div id="joyBase" aria-label="عصا الحركة"><div id="joyKnob"></div></div><div id="islandHint" class="show"></div><div class="island-controls"><button id="islandInteract">فحص / تفاعل</button></div></div></div><p class="hint">حرّك العصا أسفل اليسار. اسحب مساحة المشهد لتدوير الكاميرا. اقترب من المباني ثم اضغط «فحص / تفاعل».</p></section></main>
 </div>
 <div class="modal" id="modal"><div class="modalBox"><div style="display:flex;justify-content:space-between;gap:10px"><h2 id="modalTitle"></h2><button class="smallBtn" id="closeModal">إغلاق</button></div><p id="modalBody"></p><div class="modalActions" id="modalActions"></div></div></div><div class="toast" id="toast"></div>
-<script src="/app-config.js"></script>
+<script src="/app-config.js"></script><script type="module" src="/island.js"></script>
 <script>
 const SAVE_KEY='last-mind-save-v2';const API=(window.APP_CONFIG?.API_BASE_URL||'').replace(/\/+$/,'');
 const PEOPLE=[
