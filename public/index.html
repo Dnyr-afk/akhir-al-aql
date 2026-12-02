@@ -123,7 +123,7 @@ async function act(){const action=$('actionInput').value.trim();if(!action||busy
 $('connectEvidence').onclick=()=>{if(selectedEvidence.length!==2)return;const pair=selectedEvidence.map(i=>S.evidence[i]);$('actionInput').value='أضع الدليلين أمامي وأحاول استنتاج العلاقة بينهما: الدليل الأول «'+pair[0]+'» والدليل الثاني «'+pair[1]+'». هل يكشفان تناقضًا أو رابطًا؟ لا تفترض صحة فرضيتي دون دليل.';selectedEvidence=[];render();switchView('case');$('actionInput').focus()};
 $('hintBtn').onclick=()=>{$('actionInput').value='أطلب تلميحًا خفيفًا يقربني من الخطوة التالية دون كشف الحل أو اختراع دليل جديد.';$('actionInput').focus()};
 $('actBtn').onclick=act;$('actionInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();act()}});
-function startNew(){S=fresh();S.log=[];S.recent=[];selectedEvidence=[];$('sceneText').textContent='تستيقظ على ضوء أبيض حاد. معصمك يحمل سوارًا معدنيًا كتب عليه 017. خلف الزجاج المعتم يقف رجل يراقبك، ثم ينحني نحو الميكروفون: «هذه المرة… حاول أن تتذكر قبل أن يصلوا إليك».';$('intro').style.display='none';render();save()}
+function startNew(){localStorage.removeItem('nexus-field-save-v2');S=fresh();S.log=[];S.recent=[];selectedEvidence=[];$('sceneText').textContent='تستيقظ على ضوء أبيض حاد. معصمك يحمل سوارًا معدنيًا كتب عليه 017. خلف الزجاج المعتم يقف رجل يراقبك، ثم ينحني نحو الميكروفون: «هذه المرة… حاول أن تتذكر قبل أن يصلوا إليك».';$('intro').style.display='none';render();save()}
 $('newGame').onclick=()=>{if(S.turn>1&&!confirm('بدء تحقيق جديد سيمسح الحفظ الحالي. هل تريد المتابعة؟'))return;startNew()};
 $('restartBtn').onclick=()=>{if(!confirm('هل تريد بدء تحقيق جديد؟ سيتم استبدال الحفظ الحالي.'))return;startNew()};
 $('resumeGame').onclick=()=>{$('intro').style.display='none';render()};
