@@ -14,7 +14,7 @@
 <script src="/app-config.js"></script>
 <script>
 const CAST=[['المفتش كامل','محقق شديد الذكاء'],['سلمى','زميلة مقرّبة'],['يوسف','فني أمن الشبكات'],['هالة','مديرة القسم']];
-const KEY='akhir-aql-gemini-v1';const API_BASE_URL=(window.APP_CONFIG?.API_BASE_URL||'').replace(/\\/+$/,'');let S=null,busy=false,tab=null;const $=id=>document.getElementById(id);
+const KEY='akhir-aql-gemini-v1';const API_BASE_URL=(window.APP_CONFIG?.API_BASE_URL||'').replace(/\/+$/,'');let S=null,busy=false,tab=null;const $=id=>document.getElementById(id);
 const fresh=()=>({turn:1,suspicion:15,progress:0,trust:Object.fromEntries(CAST.map(c=>[c[0],0])),evidence:[],memory:[],hidden:[],recent:[],log:[],over:null});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 function add(type,text){S.log.push({type,text});drawEntry({type,text})}
