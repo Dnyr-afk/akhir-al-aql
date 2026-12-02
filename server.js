@@ -68,7 +68,8 @@ const systemInstruction = 'أنت محرك لعبة «العقل الأخير �
   '17) لا تجعل اللاعب سيفًا أو مهندس بيانات؛ هويته مجهولة حتى تتكشف تدريجيًا. استخدم المرشح 017 أو «أنت» إلى أن يكتشف اسمه.\n' +
   'أخرج JSON صالحًا فقط بالمفاتيح التالية: scene (string)، npc (array من {name,did})، hidden (string)، evidence (array strings)، suspicion (number من -20 إلى 30)، progress (number من 0 إلى 20)، trust (object من أسماء الشخصيات إلى أرقام -15 إلى 15)، memory (string)، ending (null أو caught أو win أو secret)، ending_text (string). لا تضف Markdown أو نصًا خارج JSON.';
 const locations = ['غرفة الاستيقاظ 017', 'الممر الشرقي', 'المختبر العصبي', 'الأرشيف المحظور', 'غرفة المراقبة', 'النواة'];
-const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];\nconst milestoneChapters = [['bracelet_exam', 'voice_clue'], ['mira_interview', 'camera_gap'], ['staff_record'], ['memory_session'], ['core_access'], ['identity_reveal']];
+const milestonesAllowed = ['bracelet_exam', 'voice_clue', 'mira_interview', 'camera_gap', 'staff_record', 'memory_session', 'core_access', 'identity_reveal'];
+const milestoneChapters = [['bracelet_exam', 'voice_clue'], ['mira_interview', 'camera_gap'], ['staff_record'], ['memory_session'], ['core_access'], ['identity_reveal']];
 const asString = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const asNumber = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -121,9 +122,16 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
         if (cast.some(c => c.name === name)) validTrust[name] = clamp(asNumber(value), -15, 15);
       }
     }
-    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;\n    const requestedLocation = asString(result.location, 80);\n    const location = locations.includes(requestedLocation) ? requestedLocation : compactState.location;\n    const currentMilestoneGroup = milestoneChapters.find(group => !group.every(id => compactState.completedMilestones.includes(id))) || milestoneChapters[milestoneChapters.length - 1];\n    const milestones = Array.isArray(result.milestones) ? [...new Set(result.milestones.filter(x => currentMilestoneGroup.includes(x)))].slice(0, 2) : [];
+    const ending = ['caught', 'win', 'secret'].includes(result.ending) ? result.ending : null;
+    const requestedLocation = asString(result.location, 80);
+    const location = locations.includes(requestedLocation) ? requestedLocation : compactState.location;
+    const currentMilestoneGroup = milestoneChapters.find(group => !group.every(id => compactState.completedMilestones.includes(id))) || milestoneChapters[milestoneChapters.length - 1];
+    const milestones = Array.isArray(result.milestones) ? [...new Set(result.milestones.filter(x => currentMilestoneGroup.includes(x)))].slice(0, 2) : [];
     res.json({
-      scene: asString(result.scene, 1800),\n      location,\n      timeAdvance: clamp(asNumber(result.timeAdvance, 8), 3, 30),\n      milestones,
+      scene: asString(result.scene, 1800),
+      location,
+      timeAdvance: clamp(asNumber(result.timeAdvance, 8), 3, 30),
+      milestones,
       npc: Array.isArray(result.npc) ? result.npc.slice(0, 4).filter(n => n && typeof n === 'object').map(n => ({ name: asString(n.name, 60), did: asString(n.did, 300) })) : [],
       hidden: asString(result.hidden, 700),
       evidence: Array.isArray(result.evidence) ? result.evidence.filter(x => typeof x === 'string').slice(0, 5).map(x => asString(x, 180)) : [],
