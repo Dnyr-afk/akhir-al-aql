@@ -98,6 +98,19 @@ if(root){
  let surveillance=false,drag=false,lastX=0,lastY=0,yaw=0,pitch=.22,moveX=0,moveY=0,camDist=8.5;
  const hint=document.getElementById('islandHint'),toast=document.getElementById('islandToast'),mode=document.getElementById('islandMode');
  function showHint(t){hint.textContent=t;hint.classList.add('show')}function say(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3200)}
+ // Audio is unlocked by the first touch (mobile browsers block autoplay).
+ let audioCtx=null,audioReady=false,lastVoiceAt=0,voiceEnabled=true;
+ function unlockAudio(){if(audioReady)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();audioReady=true;
+   // Soft cinematic island ambience: filtered wind and distant low ocean rumble.
+   const wind=audioCtx.createOscillator(),windGain=audioCtx.createGain(),windFilter=audioCtx.createBiquadFilter();
+   wind.type='sawtooth';wind.frequency.value=58;windFilter.type='lowpass';windFilter.frequency.value=180;windGain.gain.value=.012;
+   wind.connect(windFilter);windFilter.connect(windGain);windGain.connect(audioCtx.destination);wind.start();
+   const ocean=audioCtx.createOscillator(),oceanGain=audioCtx.createGain();ocean.type='sine';ocean.frequency.value=43;oceanGain.gain.value=.009;ocean.connect(oceanGain);oceanGain.connect(audioCtx.destination);ocean.start();
+  }catch(e){console.warn('Audio unavailable',e)}}
+ function voiceLine(text){if(!voiceEnabled||!audioReady||!('speechSynthesis'in window))return;const now=Date.now();if(now-lastVoiceAt<10500)return;lastVoiceAt=now;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ar';u.rate=.88;u.pitch=.88;u.volume=.78;const vs=window.speechSynthesis.getVoices();const ar=vs.find(v=>/^ar/i.test(v.lang));if(ar)u.voice=ar;window.speechSynthesis.speak(u);}
+ const npcLines=[['مش مرتاح للمكان ده... الكاميرات بتراقبنا طول الوقت.','بيقولوا إن المرشح ستاشر اختفى قبل الاختبار.'],['ممنوع الاقتراب من المختبر بعد منتصف الليل.','سمعت صوت جاي من تحت المبنى الرئيسي.'],['أنا فاكر إني جيت هنا قبل كده... بس مستحيل.','السجلات بتقول إننا ستاشر، وأنا شايف سبعتاشر.'],['لو قابلت الدكتور، ما تسألوش عن الغرفة صفر.','في حاجة غلط في تسجيلات اليوم الأول.']];
+ let nextAmbientVoice=0;
+
  function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  new ResizeObserver(resize).observe(canvas);resize();
  const joy=document.getElementById('joyBase'),knob=document.getElementById('joyKnob');
@@ -106,8 +119,8 @@ if(root){
  function stopJoy(){moveX=moveY=0;knob.style.transform='translate(0,0)'}joy.addEventListener('pointerup',stopJoy);joy.addEventListener('pointercancel',stopJoy);
  canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.004,-.12,.72);lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
  const keys=new Set();window.addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
- function interact(){if(surveillance){surveillance=false;mode.textContent='استكشاف الجزيرة';say('تم إغلاق شاشة المراقبة.');return}let best=null,dist=999;for(const m of markers){const d=Math.hypot(player.g.position.x-m.x,player.g.position.z-m.z);if(d<dist){dist=d;best=m}}if(best&&dist<9){say(best.name+' — '+best.desc);showHint('اكتشاف ميداني: '+best.name);window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:best.name}))}else say('اقترب من مبنى أو نقطة مضاءة لفحصها.')}
- document.getElementById('islandInteract').addEventListener('click',interact);document.getElementById('islandCam').addEventListener('click',()=>{surveillance=!surveillance;mode.textContent=surveillance?'كاميرا المراقبة — CAM 02':'استكشاف الجزيرة';say(surveillance?'تم الاتصال بكاميرات الجزيرة.':'تم الرجوع إلى منظور اللاعب.')});document.getElementById('islandExit').addEventListener('click',()=>document.querySelector('[data-view="case"]').click());
+ function interact(){unlockAudio();if(surveillance){surveillance=false;mode.textContent='استكشاف الجزيرة';say('تم إغلاق شاشة المراقبة.');return}let best=null,dist=999;for(const m of markers){const d=Math.hypot(player.g.position.x-m.x,player.g.position.z-m.z);if(d<dist){dist=d;best=m}}if(best&&dist<9){say(best.name+' — '+best.desc);showHint('اكتشاف ميداني: '+best.name);window.dispatchEvent(new CustomEvent('nexus-discovery',{detail:best.name}))}else say('اقترب من مبنى أو نقطة مضاءة لفحصها.')}
+ document.getElementById('islandInteract').addEventListener('click',interact);document.getElementById('islandCam').addEventListener('click',()=>{unlockAudio();surveillance=!surveillance;mode.textContent=surveillance?'كاميرا المراقبة — CAM 02':'استكشاف الجزيرة';say(surveillance?'تم الاتصال بكاميرات الجزيرة.':'تم الرجوع إلى منظور اللاعب.')});document.getElementById('islandExit').addEventListener('click',()=>document.querySelector('[data-view="case"]').click());
  let t=0,last=performance.now();
  function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
   const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
@@ -115,8 +128,9 @@ if(root){
   if(!surveillance){const len=Math.hypot(forward,side);if(len>.08){const f=forward/len,s=side/len,speed=5.1*dt;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed;player.g.position.x=THREE.MathUtils.clamp(player.g.position.x+dx,-43,43);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z+dz,-43,43);player.g.rotation.y=Math.atan2(dx,-dz);player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,len)*.42;l.gait=swing;});}}
   player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,Math.hypot(forward,side))*.34;l.knee[2]=swing*.4;});
   npcs.forEach((n,i)=>{const ox=Math.sin(t*.32+n.phase)*2.1,oz=Math.cos(t*.29+n.phase)*1.7;n.g.position.x=n.x+ox;n.g.position.z=n.z+oz;n.g.rotation.y=Math.atan2(Math.cos(t*.32+n.phase),Math.sin(t*.29+n.phase));});
+  if(audioReady&&voiceEnabled&&now>nextAmbientVoice){const near=npcs.map((n,i)=>({n,i,d:Math.hypot(player.g.position.x-n.g.position.x,player.g.position.z-n.g.position.z)})).filter(v=>v.d<12).sort((a,b)=>a.d-b.d)[0];if(near){const lines=npcLines[near.i];voiceLine(lines[Math.floor(Math.random()*lines.length)]);nextAmbientVoice=now+18000+Math.random()*12000;}}
   if(surveillance){camera.position.lerp(new THREE.Vector3(4,34,39),.035);camera.lookAt(0,7,-9)}else{const target=new THREE.Vector3(player.g.position.x+Math.sin(yaw)*camDist*Math.cos(pitch),player.g.position.y+2.5+camDist*Math.sin(pitch),player.g.position.z+Math.cos(yaw)*camDist*Math.cos(pitch));camera.position.lerp(target,.14);camera.lookAt(player.g.position.x,player.g.position.y+1.3,player.g.position.z)}
   renderer.render(scene,camera);
  }
- requestAnimationFrame(animate);showHint('أنت المرشح 017. حرّك العصا للأمام والخلف، واسحب الشاشة لتدوير الكاميرا. افحص المواقع المهمة.');
+ requestAnimationFrame(animate);canvas.addEventListener('pointerdown',unlockAudio,{once:true});joy.addEventListener('pointerdown',unlockAudio,{once:true});showHint('أنت المرشح 017. حرّك العصا للأمام والخلف، واسحب الشاشة لتدوير الكاميرا. افحص المواقع المهمة.');
 }
