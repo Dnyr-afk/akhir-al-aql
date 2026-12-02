@@ -9,7 +9,7 @@ if(root){
  const lowEnd=(navigator.deviceMemory||4)<=4; renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowEnd?1.15:1.45)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
- scene.add(new THREE.HemisphereLight(0xd8e9f0,0x344039,1.55));
+ const hemi=new THREE.HemisphereLight(0xd8e9f0,0x344039,1.55);scene.add(hemi);const daySky=new THREE.Color(0x9aaeb5),nightSky=new THREE.Color(0x101c30);
  const sun=new THREE.DirectionalLight(0xffe1b7,2.35);sun.position.set(-55,85,35);sun.castShadow=true;sun.shadow.mapSize.set(lowEnd?768:1024,lowEnd?768:1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
  const fill=new THREE.DirectionalLight(0x7896b6,.55);fill.position.set(45,25,-50);scene.add(fill);
  const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -62,7 +62,7 @@ if(root){
  const ring=mesh(island,new THREE.TorusGeometry(6.5,.16,8,64),lineMat,27,7.85,17);ring.rotation.x=Math.PI/2;
  box(island,27,7.86,17,1,.03,7,lineMat);box(island,27,7.86,17,7,.03,1,lineMat);
  cyl(island,-31,14,-21,1.2,1.5,13,darkMetal,16);box(island,-31,21,-21,5,2.5,5,mat(0x3b484d,.5,.35));
- for(const [x,z] of [[-6,3],[6,3],[-14,-4],[14,-8],[18,12],[0,-29],[25,17]]){cyl(island,x,8.7,z,.07,.09,2.4,darkMetal,10);const lamp=new THREE.PointLight(0xffd39b,3.5,10);lamp.position.set(x,10,z);island.add(lamp);mesh(island,new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffe1b5}),x,10,z);}
+ const islandLamps=[];for(const [x,z] of [[-6,3],[6,3],[-14,-4],[14,-8],[18,12],[0,-29],[25,17]]){cyl(island,x,8.7,z,.07,.09,2.4,darkMetal,10);const lamp=new THREE.PointLight(0xffd39b,3.5,10);lamp.position.set(x,10,z);island.add(lamp);islandLamps.push(lamp);mesh(island,new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xffe1b5}),x,10,z);}
  // Natural trees with branching trunks and layered foliage
  const bark=mat(0x514338),leafM=[mat(0x344d3d),mat(0x405b43),mat(0x52654a)];
  for(let i=0;i<95;i++){const a=Math.random()*Math.PI*2,r=24+Math.random()*18,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<15&&z>-28&&z<17)continue;
@@ -167,7 +167,7 @@ if(root){
  const core=mesh(interior,new THREE.OctahedronGeometry(.9,2),new THREE.MeshStandardMaterial({color:0x71d8e8,emissive:0x147c94,emissiveIntensity:2.2,metalness:.45,roughness:.22}),19.5,2.6,7);
  const coreLight=new THREE.PointLight(0x36c6e2,2.4,12);coreLight.position.set(19.5,3,7);interior.add(coreLight);
  const statusPanel=document.createElement('div');statusPanel.style.cssText='position:absolute;right:12px;bottom:130px;z-index:4;background:#07131de8;border:1px solid #8bc4cf66;border-radius:9px;padding:8px 11px;color:#e9f4f6;font:12px/1.7 sans-serif;min-width:130px;pointer-events:none';
- statusPanel.innerHTML='<b style="color:#8bd1dc">NEXUS // FIELD LOG</b><div id="nexusClueCount">الأدلة الداخلية: '+cluesFound.size+'/3</div><div id="nexusArchiveState">الأرشيف: مغلق</div><div id="nexusStamina">القدرة: 100%</div>';root.appendChild(statusPanel);
+ statusPanel.innerHTML='<b style="color:#8bd1dc">NEXUS // FIELD LOG</b><div id="nexusClueCount">الأدلة الداخلية: '+cluesFound.size+'/3</div><div id="nexusArchiveState">الأرشيف: مغلق</div><div id="nexusTime">الوقت: نهار</div><div id="nexusStamina">القدرة: 100%</div>';root.appendChild(statusPanel);
  const dialogue=document.createElement('div');dialogue.style.cssText='position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,390px);background:#08131bf2;border:1px solid #8bd1dc88;border-radius:14px;padding:14px;color:#edf5f7;box-shadow:0 12px 45px #000b;display:none;font:13px/1.7 sans-serif';
  dialogue.innerHTML='<div id="nexusTalkName" style="font-weight:800;color:#8bd1dc;margin-bottom:5px"></div><div id="nexusTalkText" style="min-height:60px;margin-bottom:10px"></div><div id="nexusTalkChoices" style="display:grid;gap:7px"></div><button id="nexusTalkClose" style="margin-top:9px;width:100%;padding:9px;background:#263746;color:white;border:1px solid #ffffff33;border-radius:8px">إنهاء الحديث</button>';root.appendChild(dialogue);
  const characterNames=['ميرا','آدم 011','ليلى','رائد'];
@@ -199,7 +199,7 @@ if(root){
  }
  document.getElementById('islandInteract').addEventListener('click',interact);document.getElementById('islandCam').addEventListener('click',()=>{unlockAudio();if(!surveillance){surveillance=true;cameraIndex=0;}else{cameraIndex=(cameraIndex+1)%(insideFacility?interiorCams.length:surveillanceCams.length);}const cams=insideFacility?interiorCams:surveillanceCams;mode.textContent=surveillance?cams[cameraIndex].name:'استكشاف الجزيرة';say(surveillance?'تم الاتصال بنظام المراقبة. اضغط الزر للتنقل بين الكاميرات أو زر التفاعل للعودة.':'تم الرجوع إلى منظور اللاعب.')});document.getElementById('islandExit').addEventListener('click',()=>document.querySelector('[data-view="case"]').click());
  let t=0,last=performance.now();
- function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
+ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;const daylight=.5+.5*Math.sin(t/240*Math.PI*2+Math.PI/2);sun.intensity=.18+daylight*2.2;hemi.intensity=.35+daylight*1.2;fill.intensity=.18+daylight*.42;const sky=nightSky.clone().lerp(daySky,daylight);scene.background.copy(sky);scene.fog.color.copy(sky);sun.position.set(Math.cos(t/240*Math.PI*2)*55,18+daylight*68,Math.sin(t/240*Math.PI*2)*55);islandLamps.forEach(l=>l.intensity=.25+(1-daylight)*3.8);const timeLabel=statusPanel.querySelector('#nexusTime');if(timeLabel)timeLabel.textContent='الوقت: '+(daylight>.68?'نهار':daylight>.35?'غروب':'ليل');
   const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
   const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+moveX;
   if(!surveillance){const len=Math.hypot(forward,side);if(len<=.08)stamina=Math.min(100,stamina+14*dt);if(len>.08){const f=forward/len,s=side/len,speed=(sprintHeld&&stamina>0?8:5.1)*dt; if(sprintHeld)stamina=Math.max(0,stamina-22*dt);const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed;player.g.position.x=THREE.MathUtils.clamp(player.g.position.x+dx,insideFacility?-13.8:-43,insideFacility?22:43);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z+dz,insideFacility?-13.8:-43,insideFacility?13.8:43);player.g.rotation.y=Math.atan2(dx,-dz);player.legs.forEach((l,i)=>{const swing=Math.sin(t*9+(i?Math.PI:0))*Math.min(1,len)*.48;l.upper.rotation.x=swing;l.lower.rotation.x=Math.max(0,-swing)*.85;});}}
