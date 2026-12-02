@@ -86,7 +86,7 @@ app.post('/api/turn', apiLimiter, async (req, res) => {
 
     const compactState = {
       turn: clamp(asNumber(state.turn, 1), 1, 10000),
-      day: clamp(asNumber(state.day, 1), 1, 365),
+      day: clamp(asNumber(state.day, 1), 1, 365),\n      remainingMinutes: clamp(asNumber(state.remainingMinutes, 10080), 0, 10080),
       time: asString(state.time, 20),
       location: asString(state.location, 100),
       suspicion: clamp(asNumber(state.suspicion), 0, 100),
