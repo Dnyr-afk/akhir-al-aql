@@ -39,7 +39,7 @@ test('campaign has six chapters and evidence deduction is available', async () =
   assert.match(html, /bracelet_exam/);
   assert.match(html, /camera_gap/);
   assert.match(html, /connectEvidence/);
-  assert.match(html, /selectedEvidence/);
+  assert.match(html, /selectedEvidence/);\n  assert.match(html, /hintBtn/);
   assert.match(html, /remainingMinutes/);
 });
 
