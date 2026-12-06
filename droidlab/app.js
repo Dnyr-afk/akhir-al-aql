@@ -1,3 +1,4 @@
+// DroidLab release: guided, local-only Android troubleshooting.
 const $=id=>document.getElementById(id);
 const hasUsb=()=>!!(navigator.usb&&navigator.usb.requestDevice);
 function updateChecks(){ $('checkUsb').textContent=hasUsb()?'مدعوم مبدئيًا':'غير مدعوم في هذا المتصفح';$('checkModel').textContent=$('model').value.trim()?'تم إدخال الموديل':'ناقص';$('checkNet').textContent=navigator.onLine?'متصل':'غير متصل';}
