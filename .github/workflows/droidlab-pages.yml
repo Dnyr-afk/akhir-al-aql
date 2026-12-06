@@ -1,0 +1,51 @@
+name: DroidLab PWA
+on:
+  push:
+    branches: [main]
+    paths:
+      - "droidlab/**"
+      - ".github/workflows/droidlab-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: droidlab-pages
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate JavaScript syntax
+        run: node --check droidlab/app.js
+      - name: Verify PWA files
+        run: |
+          test -s droidlab/index.html
+          test -s droidlab/styles.css
+          test -s droidlab/manifest.json
+          test -s droidlab/sw.js
+
+  deploy:
+    needs: validate
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload DroidLab site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: droidlab
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
