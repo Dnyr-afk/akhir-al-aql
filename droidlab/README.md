@@ -20,3 +20,7 @@
 
 ## خارطة التطوير
 تطبيق Android أصلي لاحقًا باستخدام USB Host API، مع دعم بروتوكولات تشخيص موثقة، وفحوصات آمنة، وتحديثات رسمية فقط. يتطلب ذلك اختبارًا على أجهزة فعلية وتوقيع التطبيق.
+
+
+## Guided troubleshooting update
+The app now includes an interactive Arabic troubleshooting checklist for Google account verification (official recovery only), boot problems, Recovery, Download mode, and USB connection issues. Checklist progress is stored locally and included in the exported TXT service report. This remains an informational PWA: it cannot execute ADB, flash firmware, unlock a device, or bypass FRP.
