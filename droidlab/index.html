@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><meta name="description" content="DroidLab — لوحة تشخيص وصيانة Android من الهاتف.">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+<title>DroidLab | صيانة Android</title>
+</head>
+<body>
+<header class="top"><div class="brand"><div class="logo">D</div><div><b>DroidLab</b><small>ANDROID SERVICE CONSOLE</small></div></div><span class="badge"><i></i> إصدار تجريبي</span></header>
+<main>
+<section class="hero"><div class="eyebrow">MOBILE SERVICE TOOLKIT</div><h1>صيانة هاتفك،<br><span>من هاتفك.</span></h1><p>لوحة عربية لفحص اتصال USB، جمع معلومات الجهاز، واتباع خطوات الصيانة والاستعادة الرسمية.</p></section>
+<section class="panel connect">
+<div class="section-head"><div><small>01 / CONNECTION</small><h2>اتصال USB</h2></div><span id="usbPill" class="state">لم يتم الفحص</span></div>
+<div class="usb-art"><div class="phone">▯<small>هذا الهاتف</small></div><div class="cable"><span></span></div><div class="phone">▯<small>الهاتف الآخر</small></div></div>
+<p id="usbInfo" class="muted">وصّل الهاتفين بكابل USB-C to USB-C، وتأكد أن الهاتف المضيف يدعم USB OTG.</p>
+<button id="usbBtn" class="btn primary">فحص دعم USB</button>
+<p class="hint">ملاحظة: المتصفح لا يملك صلاحية تنفيذ ADB أو تفليش النظام. هذه اللوحة لا تدّعي التحكم الكامل بالهاتف.</p>
+</section>
+<section class="panel">
+<div class="section-head"><div><small>02 / DEVICE PROFILE</small><h2>بيانات الجهاز</h2></div><span class="icon">▤</span></div>
+<div class="grid"><label>الشركة<input id="brand" value="Samsung" readonly></label><label>الموديل<input id="model" placeholder="مثال: SM-A145F"></label><label>إصدار Android<input id="android" placeholder="إن كان معروفًا"></label><label>حالة الجهاز<select id="status"><option>واقف على التحقق من Google</option><option>يعمل بشكل طبيعي</option><option>وضع Recovery</option><option>وضع Download</option><option>لا يقلع</option></select></label></div>
+<button id="saveBtn" class="btn secondary">حفظ بيانات الجهاز</button><div id="saveMsg" class="success" aria-live="polite"></div>
+</section>
+<section class="panel">
+<div class="section-head"><div><small>03 / DIAGNOSTICS</small><h2>فحوصات سريعة</h2></div><span class="icon">⌁</span></div>
+<div class="checks"><div><span>دعم USB في المتصفح</span><b id="checkUsb">لم يُفحص</b></div><div><span>توفر معلومات الموديل</span><b id="checkModel">ناقص</b></div><div><span>اتصال إنترنت</span><b id="checkNet">—</b></div><div><span>صلاحية ADB / تفليش</span><b class="warn">غير متاحة من صفحة ويب</b></div></div>
+<button id="diagBtn" class="btn secondary">تشغيل الفحص</button>
+</section>
+<section class="panel recovery">
+<div class="section-head"><div><small>04 / ACCOUNT RECOVERY</small><h2>استعادة الوصول</h2></div><span class="icon">⌑</span></div>
+<p>إذا ظهر التحقق بعد إعادة ضبط المصنع، فهذه حماية FRP. إعادة التفليش أو الفورمات مرة أخرى لا تزيلها.</p>
+<a class="btn primary linkbtn" href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener">فتح استرداد حساب Google ↗</a>
+<ul><li>جرّب استعادة البريد أو الحساب من Google.</li><li>إذا كان الهاتف مستعملًا، تواصل مع المالك السابق لإزالة الحساب بالطريقة الرسمية.</li><li>مع إثبات الملكية، راجع مركز Samsung معتمدًا.</li></ul>
+</section>
+<section class="panel guide">
+<div class="section-head"><div><small>05 / SMART TROUBLESHOOTER</small><h2>مساعد تحديد المشكلة</h2></div><span class="icon">✧</span></div>
+<label>اختار العرض الظاهر على الهاتف<select id="issueType"><option value="google">شاشة التحقق من حساب Google بعد الفورمات</option><option value="boot">الهاتف يعيد التشغيل أو لا يفتح</option><option value="recovery">الهاتف داخل وضع Recovery</option><option value="download">الهاتف داخل وضع Download</option><option value="usb">الكمبيوتر أو الهاتف الآخر لا يتعرف على USB</option><option value="unknown">مشكلة أخرى / غير معروف</option></select></label>
+<div id="guideResult" class="guide-result" aria-live="polite"></div><div id="guideSteps" class="guide-steps"></div>
+<button id="resetSteps" class="btn secondary" type="button">إلغاء تحديد الخطوات</button>
+</section>
+<section class="panel">
+<div class="section-head"><div><small>06 / SERVICE NOTES</small><h2>سجل الصيانة</h2></div></div>
+<textarea id="notes" placeholder="اكتب الأعراض، رسائل الخطأ، وما تم تجربته..."></textarea>
+<button id="exportBtn" class="btn secondary">تصدير تقرير TXT</button>
+</section>
+<footer> DROIDLAB • أداة تشخيص إرشادية مستقلة — ليست منتجًا رسميًا من Samsung أو Google.</footer>
+</main><script src="app.js"></script>
+</body></html>
