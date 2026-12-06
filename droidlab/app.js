@@ -20,7 +20,8 @@ const guides={
 function renderGuide(){
  const g=guides[$('issueType').value];$('guideResult').innerHTML='<b>'+g.title+'</b><p>'+g.desc+'</p>';
  $('guideSteps').innerHTML=g.steps.map((s,i)=>'<label class="step"><input type="checkbox" data-step="'+i+'"><span>'+s+'</span></label>').join('');
- $('guideSteps').querySelectorAll('input').forEach(c=>c.addEventListener('change',saveGuide));
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('droidlab-guide')||'null');}catch{}
+ $('guideSteps').querySelectorAll('input').forEach((c,i)=>{c.checked=!!(saved&&saved.issue===$('issueType').value&&saved.state&&saved.state[i]);c.addEventListener('change',saveGuide);});
  saveGuide();
 }
 function saveGuide(){const state=[...$('guideSteps').querySelectorAll('input')].map(x=>x.checked);localStorage.setItem('droidlab-guide',JSON.stringify({issue:$('issueType').value,state}));}
