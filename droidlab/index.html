@@ -33,8 +33,14 @@
 <a class="btn primary linkbtn" href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener">فتح استرداد حساب Google ↗</a>
 <ul><li>جرّب استعادة البريد أو الحساب من Google.</li><li>إذا كان الهاتف مستعملًا، تواصل مع المالك السابق لإزالة الحساب بالطريقة الرسمية.</li><li>مع إثبات الملكية، راجع مركز Samsung معتمدًا.</li></ul>
 </section>
+<section class="panel guide">
+<div class="section-head"><div><small>05 / SMART TROUBLESHOOTER</small><h2>مساعد تحديد المشكلة</h2></div><span class="icon">✧</span></div>
+<label>اختار العرض الظاهر على الهاتف<select id="issueType"><option value="google">شاشة التحقق من حساب Google بعد الفورمات</option><option value="boot">الهاتف يعيد التشغيل أو لا يفتح</option><option value="recovery">الهاتف داخل وضع Recovery</option><option value="download">الهاتف داخل وضع Download</option><option value="usb">الكمبيوتر أو الهاتف الآخر لا يتعرف على USB</option><option value="unknown">مشكلة أخرى / غير معروف</option></select></label>
+<div id="guideResult" class="guide-result" aria-live="polite"></div><div id="guideSteps" class="guide-steps"></div>
+<button id="resetSteps" class="btn secondary" type="button">إلغاء تحديد الخطوات</button>
+</section>
 <section class="panel">
-<div class="section-head"><div><small>05 / SERVICE NOTES</small><h2>سجل الصيانة</h2></div></div>
+<div class="section-head"><div><small>06 / SERVICE NOTES</small><h2>سجل الصيانة</h2></div></div>
 <textarea id="notes" placeholder="اكتب الأعراض، رسائل الخطأ، وما تم تجربته..."></textarea>
 <button id="exportBtn" class="btn secondary">تصدير تقرير TXT</button>
 </section>
