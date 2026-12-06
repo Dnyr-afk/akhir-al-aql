@@ -24,3 +24,7 @@
 
 ## Guided troubleshooting update
 The app now includes an interactive Arabic troubleshooting checklist for Google account verification (official recovery only), boot problems, Recovery, Download mode, and USB connection issues. Checklist progress is stored locally and included in the exported TXT service report. This remains an informational PWA: it cannot execute ADB, flash firmware, unlock a device, or bypass FRP.
+
+
+## Publish with GitHub Pages
+A workflow is included at `.github/workflows/droidlab-pages.yml`. From the repository's GitHub Actions tab, select **DroidLab PWA** and choose **Run workflow** on the `main` branch if the initial push did not start it automatically. The workflow validates the JavaScript and PWA files, enables Pages where repository permissions allow, and deploys the contents of this folder. The site URL appears in the successful deployment's environment details.
